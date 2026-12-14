@@ -2,6 +2,8 @@
 
 export type ImageAsset = {
   url: string;
+  /** Kichikroq nusxa (ro'yxatlar uchun) */
+  thumb?: string;
   w?: number;
   h?: number;
   /** Juda kichik xira rasm (data URL) — asosiy rasm yuklanguncha ko'rsatiladi */

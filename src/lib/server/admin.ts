@@ -10,6 +10,7 @@ import { deleteImages } from "./storage";
 
 export const ImageSchema = z.object({
   url: z.string().min(1).max(1000),
+  thumb: z.string().min(1).max(1000).optional(),
   w: z.number().int().positive().max(20000).optional(),
   h: z.number().int().positive().max(20000).optional(),
   lqip: z.string().max(4000).optional(),
@@ -45,6 +46,9 @@ export const ProductInputSchema = z.object({
 });
 
 export type ProductInput = z.infer<typeof ProductInputSchema>;
+
+const urlsOf = (imgs: ImageAsset[] | null | undefined) =>
+  (imgs ?? []).flatMap((i) => [i.url, i.thumb].filter((u): u is string => !!u));
 
 function cleanVariants(variants: ProductInput["variants"]) {
   const seen = new Set<string>();
@@ -138,8 +142,8 @@ export async function updateProduct(id: number, input: ProductInput) {
     );
     await syncVariants({ q: t.q as typeof q }, id, variants);
   });
-  const kept = new Set(input.images.map((i) => i.url));
-  const removed = (prev.images ?? []).map((i) => i.url).filter((u) => !kept.has(u));
+  const kept = new Set(urlsOf(input.images));
+  const removed = urlsOf(prev.images).filter((u) => !kept.has(u));
   if (removed.length) await deleteImages(removed);
   await bumpCatalogVersion();
   return getAdminProduct(id);
@@ -152,7 +156,7 @@ export async function deleteProduct(id: number) {
   );
   if (!prev) throw errors.notFound("Mahsulot");
   await q("DELETE FROM products WHERE id = $1", [id]);
-  await deleteImages((prev.images ?? []).map((i) => i.url));
+  await deleteImages(urlsOf(prev.images));
   await bumpCatalogVersion();
 }
 
@@ -191,7 +195,7 @@ export async function deleteDemoData() {
     await t.q("DELETE FROM categories WHERE is_demo AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id = categories.id)");
     await t.q("DELETE FROM banners WHERE is_demo");
   });
-  await deleteImages(images.flatMap((r) => (r.images ?? []).map((i) => i.url)).filter((u) => !u.startsWith("/demo/")));
+  await deleteImages(images.flatMap((r) => urlsOf(r.images)).filter((u) => !u.startsWith("/demo/")));
   await bumpCatalogVersion();
 }
 
