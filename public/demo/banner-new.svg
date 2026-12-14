@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9dccb"/><stop offset="1" stop-color="#c8ad85"/></linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#b)"/>
+  <circle cx="1020" cy="120" r="220" fill="#ffffff" opacity=".18"/>
+  <circle cx="1120" cy="520" r="160" fill="#ffffff" opacity=".12"/>
+  <g transform="translate(840 320) scale(0.4) rotate(-8) translate(-450 -600)">
+    <path data-main="1" d="M335 245 Q450 330 565 245 L705 285 Q760 330 800 470 L690 520 L655 445 L662 965 Q450 995 238 965 L245 445 L210 520 L100 470 Q140 330 195 285 Z" fill="#1b1b1d"/>
+    <path d="M335 245 Q450 330 565 245" fill="none" stroke="#151517" stroke-width="14" stroke-linecap="round"/>
+    <path d="M800 470 L690 520 M100 470 L210 520" stroke="#161618" stroke-width="10"/>
+    <path d="M238 945 Q450 975 662 945" fill="none" stroke="#171719" stroke-width="6"/>
+    <path d="M300 600 Q330 760 300 900 M590 560 Q560 720 600 880" fill="none" stroke="#18181a" stroke-width="5" opacity=".6"/></g>
+<g transform="translate(1040 340) scale(0.36) rotate(7) translate(-450 -600)">
+    <path d="M300 280 Q450 120 600 280 L590 330 Q450 250 310 330 Z" fill="#d4d4d3"/>
+    <path data-main="1" d="M330 270 Q450 380 570 270 L710 300 Q795 390 835 770 L750 800 L670 470 L674 940 Q450 965 226 940 L230 470 L150 800 L65 770 Q105 390 190 300 Z" fill="#f7f7f5"/>
+    <path d="M330 270 Q450 380 570 270" fill="none" stroke="#b9b9b8" stroke-width="12"/>
+    <path d="M425 330 L420 470 M475 330 L480 470" stroke="#a1a19f" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="420" cy="478" r="9" fill="#a1a19f"/><circle cx="480" cy="478" r="9" fill="#a1a19f"/>
+    <path d="M300 700 L600 700 L640 860 L260 860 Z" fill="#e3e3e1" stroke="#c6c6c4" stroke-width="5"/>
+    <rect x="226" y="905" width="448" height="55" rx="8" fill="#dededd"/>
+    <path d="M750 800 L835 770 L847 825 L762 855 Z M150 800 L65 770 L53 825 L138 855 Z" fill="#dededd"/></g>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#ebeae8"/>
+      <stop offset="100%" stop-color="#e0dedb"/>
+    </radialGradient>
+    <linearGradient id="sh" x1="0" x2="1">
+      <stop offset="0" stop-color="#000" stop-opacity=".16"/>
+      <stop offset=".25" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".75" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".16"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg)"/>
+  <ellipse cx="450" cy="1110" rx="330" ry="34" fill="#ceccc9" filter="url(#soft)" opacity=".8"/>
+  <g transform="translate(450 600) scale(1.28) rotate(-5) translate(-450 -560)">
+    <g filter="url(#soft)" opacity=".18" transform="translate(10 22)">
+    <path data-main="1" d="M230 640 Q230 380 450 360 Q670 380 680 640 Z" fill="#000000"/>
+    <path d="M220 640 Q450 600 690 640 Q760 650 800 690 Q640 760 450 700 Q330 680 220 660 Z" fill="#000000"/>
+    <path d="M450 362 Q440 500 450 640 M340 380 Q300 500 300 640 M560 380 Q600 500 600 640" fill="none" stroke="#000000" stroke-width="5"/>
+    <circle cx="450" cy="362" r="14" fill="#000000"/>
+    <rect x="395" y="500" width="110" height="40" rx="8" fill="#d9d9d9" opacity=".9"/></g>
+    
+    <path data-main="1" d="M230 640 Q230 380 450 360 Q670 380 680 640 Z" fill="#1b1b1d"/>
+    <path d="M220 640 Q450 600 690 640 Q760 650 800 690 Q640 760 450 700 Q330 680 220 660 Z" fill="#171719"/>
+    <path d="M450 362 Q440 500 450 640 M340 380 Q300 500 300 640 M560 380 Q600 500 600 640" fill="none" stroke="#131314" stroke-width="5"/>
+    <circle cx="450" cy="362" r="14" fill="#131314"/>
+    <rect x="395" y="500" width="110" height="40" rx="8" fill="#dddddd" opacity=".9"/>
+    <g opacity=".9"><path data-main="1" d="M230 640 Q230 380 450 360 Q670 380 680 640 Z" fill="url(#sh)"/></g>
+  </g>
+</svg>

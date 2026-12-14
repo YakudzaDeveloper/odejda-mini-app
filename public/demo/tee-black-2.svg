@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#ebeae8"/>
+      <stop offset="100%" stop-color="#e0dedb"/>
+    </radialGradient>
+    <linearGradient id="sh" x1="0" x2="1">
+      <stop offset="0" stop-color="#000" stop-opacity=".16"/>
+      <stop offset=".25" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".75" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".16"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg)"/>
+  <ellipse cx="450" cy="1110" rx="330" ry="34" fill="#ceccc9" filter="url(#soft)" opacity=".8"/>
+  <g transform="translate(450 600) scale(1.28) rotate(-5) translate(-450 -560)">
+    <g filter="url(#soft)" opacity=".18" transform="translate(10 22)">
+    <path data-main="1" d="M335 245 Q450 330 565 245 L705 285 Q760 330 800 470 L690 520 L655 445 L662 965 Q450 995 238 965 L245 445 L210 520 L100 470 Q140 330 195 285 Z" fill="#000000"/>
+    <path d="M335 245 Q450 330 565 245" fill="none" stroke="#000000" stroke-width="14" stroke-linecap="round"/>
+    <path d="M800 470 L690 520 M100 470 L210 520" stroke="#000000" stroke-width="10"/>
+    <path d="M238 945 Q450 975 662 945" fill="none" stroke="#000000" stroke-width="6"/>
+    <path d="M300 600 Q330 760 300 900 M590 560 Q560 720 600 880" fill="none" stroke="#000000" stroke-width="5" opacity=".6"/></g>
+    
+    <path data-main="1" d="M335 245 Q450 330 565 245 L705 285 Q760 330 800 470 L690 520 L655 445 L662 965 Q450 995 238 965 L245 445 L210 520 L100 470 Q140 330 195 285 Z" fill="#1b1b1d"/>
+    <path d="M335 245 Q450 330 565 245" fill="none" stroke="#151517" stroke-width="14" stroke-linecap="round"/>
+    <path d="M800 470 L690 520 M100 470 L210 520" stroke="#161618" stroke-width="10"/>
+    <path d="M238 945 Q450 975 662 945" fill="none" stroke="#171719" stroke-width="6"/>
+    <path d="M300 600 Q330 760 300 900 M590 560 Q560 720 600 880" fill="none" stroke="#18181a" stroke-width="5" opacity=".6"/>
+    <g opacity=".9"><path data-main="1" d="M335 245 Q450 330 565 245 L705 285 Q760 330 800 470 L690 520 L655 445 L662 965 Q450 995 238 965 L245 445 L210 520 L100 470 Q140 330 195 285 Z" fill="url(#sh)"/></g>
+  </g>
+</svg>
