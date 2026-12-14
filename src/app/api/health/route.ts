@@ -19,7 +19,12 @@ export async function GET() {
         "SELECT count(*) FILTER (WHERE NOT is_demo)::int AS n, count(*) FILTER (WHERE is_demo)::int AS demo FROM products",
       );
       const admins = await q1<{ n: number }>("SELECT count(*)::int AS n FROM admins");
-      const cfg = await getBotConfig(true);
+      let cfg = await getBotConfig(true);
+      if (cfg && !cfg.hasMainWebApp) {
+        // BotFather'da Mini App yoqilganini jonli tekshirish
+        const { refreshBotInfo } = await import("@/lib/server/bot");
+        cfg = await refreshBotInfo();
+      }
       result.db = "ok";
       result.products = products?.n ?? 0;
       result.demoProducts = products?.demo ?? 0;

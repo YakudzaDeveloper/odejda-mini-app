@@ -126,13 +126,15 @@ export async function applyChatLang(chatId: number, lang: Lang, admin?: boolean)
   });
 }
 
-/** getMe orqali Main Mini App yoqilganini qayta tekshirish */
+/** getMe orqali Main Mini App yoqilganini qayta tekshirish (o'zgargan bo'lsagina saqlanadi) */
 export async function refreshBotInfo(): Promise<BotConfig | null> {
   const cfg = await getBotConfig(true);
   if (!cfg) return null;
   try {
     const me = await tg<{ username: string; first_name: string; has_main_web_app?: boolean }>("getMe");
-    return await patchBotConfig({ username: me.username, name: me.first_name, hasMainWebApp: !!me.has_main_web_app });
+    const patch = { username: me.username, name: me.first_name, hasMainWebApp: !!me.has_main_web_app };
+    if (patch.username === cfg.username && patch.name === cfg.name && patch.hasMainWebApp === cfg.hasMainWebApp) return cfg;
+    return await patchBotConfig(patch);
   } catch {
     return cfg;
   }

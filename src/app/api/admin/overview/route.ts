@@ -2,13 +2,14 @@ import { api, ok } from "@/lib/server/errors";
 import { requireAdmin } from "@/lib/server/auth";
 import { getStats } from "@/lib/server/admin";
 import { getBotConfig, getSettings } from "@/lib/server/config";
+import { refreshBotInfo } from "@/lib/server/bot";
 import { q, q1 } from "@/lib/server/db";
 import { type OrderRow, mapOrder } from "@/lib/server/orders";
 
 export const GET = api(async (req) => {
   const { role } = await requireAdmin(req);
   const settings = await getSettings(true);
-  const [stats, bot, counts, recent] = await Promise.all([
+  const [stats, savedBot, counts, recent] = await Promise.all([
     getStats(7),
     getBotConfig(true),
     q1<{ real: number; demo: number; categories: number; low: number }>(
@@ -25,6 +26,8 @@ export const GET = api(async (req) => {
        ORDER BY CASE status WHEN 'payment_review' THEN 0 WHEN 'confirmed' THEN 1 ELSE 2 END, created_at DESC LIMIT 6`,
     ),
   ]);
+  // Mini App hali yoqilmagan bo'lsa — Telegram'dan qayta tekshiramiz (BotFather'da yoqilgan bo'lishi mumkin)
+  const bot = savedBot && !savedBot.hasMainWebApp ? await refreshBotInfo() : savedBot;
   const checklist = [
     { key: "bot", done: !!bot, label: "Bot ulandi", href: "/admin/settings#bot" },
     {
