@@ -1,33 +1,34 @@
 "use client";
 
 import { Clock, CreditCard, MapPin, Phone, Store, Truck } from "lucide-react";
-import { formatMoney } from "@/lib/shared";
+import { useT } from "@/lib/client/lang";
 import { useCatalog } from "@/lib/client/store";
 import { openExternal } from "@/lib/client/tg";
 import { PageSpinner } from "@/components/ui/misc";
 
 export default function InfoPage() {
-  const s = useCatalog((st) => st.catalog?.settings);
+  const s = useCatalog((x) => x.catalog?.settings);
+  const { t, money: formatMoney, st } = useT();
   if (!s) return <PageSpinner />;
   return (
     <main className="page mx-auto max-w-[640px] space-y-6 px-4 pt-4 pb-10">
       <div>
         <h1 className="text-[26px] font-extrabold tracking-[-0.02em]">{s.storeName}</h1>
-        {s.tagline && <p className="text-[15px] text-muted">{s.tagline}</p>}
+        {s.tagline && <p className="text-[15px] text-muted">{st(s, "tagline")}</p>}
       </div>
-      {s.about && <p className="text-[15px] leading-relaxed whitespace-pre-line">{s.about}</p>}
+      {s.about && <p className="text-[15px] leading-relaxed whitespace-pre-line">{st(s, "about")}</p>}
 
       <section id="delivery" className="space-y-3">
-        <h2 className="text-[19px] font-bold">Yetkazib berish</h2>
+        <h2 className="text-[19px] font-bold">{t.info.delivery}</h2>
         {s.courierEnabled && (
           <div className="flex gap-3 rounded-2xl bg-bg2 p-4 text-[14px] leading-snug">
             <Truck className="mt-0.5 size-5 shrink-0" />
             <div>
-              <div className="font-semibold">Kuryer orqali — {s.deliveryFee > 0 ? formatMoney(s.deliveryFee) : "bepul"}</div>
+              <div className="font-semibold">{t.info.courier(s.deliveryFee > 0 ? formatMoney(s.deliveryFee) : t.info.free)}</div>
               {s.freeDeliveryFrom > 0 && s.deliveryFee > 0 && (
-                <div className="text-muted">{formatMoney(s.freeDeliveryFrom)} dan ortiq xaridda — bepul</div>
+                <div className="text-muted">{t.info.freeFrom(formatMoney(s.freeDeliveryFrom))}</div>
               )}
-              {s.deliveryNote && <div className="text-muted">{s.deliveryNote}</div>}
+              {s.deliveryNote && <div className="text-muted">{st(s, "deliveryNote")}</div>}
             </div>
           </div>
         )}
@@ -35,24 +36,23 @@ export default function InfoPage() {
           <div className="flex gap-3 rounded-2xl bg-bg2 p-4 text-[14px] leading-snug">
             <Store className="mt-0.5 size-5 shrink-0" />
             <div>
-              <div className="font-semibold">Doʻkondan olib ketish — bepul</div>
-              <div className="text-muted">{s.pickupAddress || s.address || "Buyurtma tayyor boʻlgach xabar beramiz"}</div>
-              {s.pickupNote && <div className="text-muted">{s.pickupNote}</div>}
+              <div className="font-semibold">{t.info.pickup}</div>
+              <div className="text-muted">{s.pickupAddress || st(s, "address") || t.info.pickupDefault}</div>
+              {s.pickupNote && <div className="text-muted">{st(s, "pickupNote")}</div>}
             </div>
           </div>
         )}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-[19px] font-bold">Toʻlov</h2>
+        <h2 className="text-[19px] font-bold">{t.info.payment}</h2>
         <div className="flex gap-3 rounded-2xl bg-bg2 p-4 text-[14px] leading-snug">
           <CreditCard className="mt-0.5 size-5 shrink-0" />
           <div>
-            <div className="font-semibold">Kartaga oʻtkazma</div>
+            <div className="font-semibold">{t.info.cardTransfer}</div>
             <div className="text-muted">
-              Buyurtma berganingizdan soʻng karta raqami koʻrsatiladi. Pulni Click, Payme yoki bank ilovasi orqali oʻtkazib,
-              chek skrinshotini yuklaysiz. Toʻlov tekshirilgach, buyurtma tayyorlanadi.
-              {s.paymentTimeoutHours > 0 && ` Toʻlov ${s.paymentTimeoutHours} soat ichida qilinmasa, buyurtma bekor boʻladi.`}
+              {t.info.paymentText}
+              {s.paymentTimeoutHours > 0 && t.info.timeout(s.paymentTimeoutHours)}
             </div>
           </div>
         </div>
@@ -60,7 +60,7 @@ export default function InfoPage() {
 
       {(s.address || s.phone || s.workingHours) && (
         <section className="space-y-3">
-          <h2 className="text-[19px] font-bold">Aloqa</h2>
+          <h2 className="text-[19px] font-bold">{t.info.contacts}</h2>
           <div className="divide-y divide-line rounded-2xl bg-bg2">
             {s.address && (
               <button
@@ -71,8 +71,8 @@ export default function InfoPage() {
               >
                 <MapPin className="size-5 shrink-0" />
                 <span>
-                  {s.address}
-                  {s.mapUrl && <span className="mt-0.5 block font-semibold underline">Xaritada ochish</span>}
+                  {st(s, "address")}
+                  {s.mapUrl && <span className="mt-0.5 block font-semibold underline">{t.info.openMap}</span>}
                 </span>
               </button>
             )}
@@ -89,7 +89,7 @@ export default function InfoPage() {
             {s.workingHours && (
               <div className="flex gap-3 p-4 text-[14px]">
                 <Clock className="size-5 shrink-0" />
-                {s.workingHours}
+                {st(s, "workingHours")}
               </div>
             )}
           </div>

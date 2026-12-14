@@ -10,6 +10,6 @@ export const GET = api(async (req) => {
 export const POST = api(async (req) => {
   await requireAdmin(req);
   const parsed = ProductInputSchema.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad(parsed.error.issues[0]?.message ?? "Maʼlumotlar notoʻgʻri.");
+  if (!parsed.success) throw errors.fromZod(parsed.error);
   return ok({ product: await createProduct(parsed.data) }, { status: 201 });
 });

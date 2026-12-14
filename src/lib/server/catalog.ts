@@ -1,5 +1,5 @@
 import "server-only";
-import type { Banner, Catalog, Category, ImageAsset, Product, Variant } from "@/lib/types";
+import type { Banner, Catalog, Category, I18nMap, ImageAsset, Product, Variant } from "@/lib/types";
 import { q } from "./db";
 import { getBotConfig, getCatalogVersion, getSettings } from "./config";
 
@@ -24,6 +24,7 @@ export type ProductRow = {
   created_at: Date;
   updated_at: Date;
   variants: Variant[] | null;
+  i18n: I18nMap<"title" | "description"> | null;
 };
 
 export const PRODUCT_SELECT = `
@@ -54,10 +55,19 @@ export function mapProduct(r: ProductRow): Product {
     isDemo: !!r.is_demo,
     sort: r.sort ?? 0,
     createdAt: new Date(r.created_at).toISOString(),
+    i18n: r.i18n ?? {},
   };
 }
 
-type CategoryRow = { id: number; name: string; image: ImageAsset | null; sort: number; is_active: boolean; is_demo: boolean };
+type CategoryRow = {
+  id: number;
+  name: string;
+  image: ImageAsset | null;
+  sort: number;
+  is_active: boolean;
+  is_demo: boolean;
+  i18n: I18nMap<"name"> | null;
+};
 type BannerRow = {
   id: number;
   image: ImageAsset;
@@ -65,14 +75,23 @@ type BannerRow = {
   subtitle: string;
   link: string | null;
   is_demo: boolean;
+  i18n: I18nMap<"title" | "subtitle"> | null;
 };
 
 export function mapCategory(r: CategoryRow): Category {
-  return { id: r.id, name: r.name, image: r.image, sort: r.sort, isDemo: !!r.is_demo };
+  return { id: r.id, name: r.name, image: r.image, sort: r.sort, isDemo: !!r.is_demo, i18n: r.i18n ?? {} };
 }
 
 export function mapBanner(r: BannerRow): Banner {
-  return { id: r.id, image: r.image, title: r.title, subtitle: r.subtitle, link: r.link, isDemo: !!r.is_demo };
+  return {
+    id: r.id,
+    image: r.image,
+    title: r.title,
+    subtitle: r.subtitle,
+    link: r.link,
+    isDemo: !!r.is_demo,
+    i18n: r.i18n ?? {},
+  };
 }
 
 let memo: { version: string; json: string; at: number } | null = null;

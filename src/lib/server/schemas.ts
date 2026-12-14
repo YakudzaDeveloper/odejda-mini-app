@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { ImageSchema } from "./admin";
+import { I18nRaw, ImageSchema } from "./admin";
 
 export const BannerSchema = z.object({
   image: ImageSchema,
@@ -14,17 +14,18 @@ export const BannerSchema = z.object({
     .nullable()
     .default(null),
   isActive: z.boolean().default(true),
+  i18n: I18nRaw,
 });
 
 export const PromoSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(3, "Kod kamida 3 belgidan iborat boʻlsin.")
+    .min(3, "promoCodeMin")
     .max(32)
-    .regex(/^[A-Za-z0-9_-]+$/, "Kodda faqat lotin harflari, raqamlar, «-» va «_» boʻlishi mumkin."),
+    .regex(/^[A-Za-z0-9_-]+$/, "promoCodeChars"),
   kind: z.enum(["percent", "fixed"]),
-  value: z.number().int().positive("Chegirma miqdorini kiriting."),
+  value: z.number().int().positive("promoValueRequired"),
   minTotal: z.number().int().min(0).default(0),
   maxUses: z.number().int().positive().nullable().default(null),
   perUserLimit: z.number().int().min(0).max(100).default(1),

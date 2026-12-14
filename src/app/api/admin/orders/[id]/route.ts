@@ -8,7 +8,7 @@ import { afterTransition } from "@/lib/server/notify";
 
 async function load(id: number) {
   const row = await getOrderRow(id);
-  if (!row) throw errors.notFound("Buyurtma");
+  if (!row) throw errors.notFound("order");
   const [events, user, count] = await Promise.all([
     getOrderEvents(id),
     q1<{ username: string | null; first_name: string; last_name: string | null; photo_url: string | null }>(
@@ -44,7 +44,7 @@ export const POST = api(async (req, ctx: RouteContext<"/api/admin/orders/[id]">)
   const { user } = await requireAdmin(req);
   const id = Number((await ctx.params).id);
   const parsed = Body.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad("Notoʻgʻri amal.");
+  if (!parsed.success) throw errors.bad("invalidAction");
   await transitionOrder(id, parsed.data.action, { actor: user.id, note: parsed.data.note });
   after(() => afterTransition(id, parsed.data.action).catch((e) => console.error("[admin/orders]", e)));
   return ok({ order: await load(id) });

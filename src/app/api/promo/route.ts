@@ -8,7 +8,7 @@ const Body = z.object({ code: z.string().trim().min(1).max(32), subtotal: z.numb
 export const POST = api(async (req) => {
   const { user } = await requireUser(req);
   const parsed = Body.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad("Promokodni kiriting.");
+  if (!parsed.success) throw errors.bad("promoEnter");
   const res = await checkPromo(parsed.data.code, user.id, parsed.data.subtotal);
   return ok(res);
 });

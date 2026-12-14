@@ -32,14 +32,14 @@ const Body = z.object({ code: z.string().min(1), token: z.string().trim().min(20
 
 export const POST = api(async (req) => {
   const parsed = Body.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad("Bot tokenini toʻliq nusxalab qoʻying.");
+  if (!parsed.success) throw errors.bad("tokenFormat");
   if (!codeValid(parsed.data.code)) throw errors.forbidden();
   if (await hasOwner()) {
-    throw errors.bad("Doʻkon egasi allaqachon belgilangan. Botni qayta ulash uchun admin panel → Sozlamalar → Bot boʻlimidan foydalaning.");
+    throw errors.bad("ownerExists");
   }
   const token = parsed.data.token.replace(/\s+/g, "");
   if (!/^\d{5,20}:[A-Za-z0-9_-]{30,60}$/.test(token)) {
-    throw errors.bad("Token formati notoʻgʻri. U «123456789:AAH...» koʻrinishida boʻladi — BotFather yuborgan xabardan toʻliq nusxalang.");
+    throw errors.bad("tokenFormat");
   }
   const base = appUrl(req);
   try {
@@ -52,8 +52,8 @@ export const POST = api(async (req) => {
     });
   } catch (err) {
     if (err instanceof TelegramError) {
-      if (err.code === 401 || err.code === 404) throw errors.bad("Token notoʻgʻri yoki bekor qilingan. BotFather'dan yangi token oling.");
-      throw errors.bad(`Telegram xatosi: ${err.message}`);
+      if (err.code === 401 || err.code === 404) throw errors.bad("tokenInvalid");
+      throw errors.bad("telegram", err.message);
     }
     throw err;
   }

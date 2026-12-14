@@ -12,7 +12,7 @@ export const GET = api(async (req, ctx: RouteContext<"/api/files/tg/[fileId]">) 
   if (!verifyFileSig(`/api/files/tg/${encodeURIComponent(decoded)}`, u.searchParams.get("exp"), u.searchParams.get("sig")))
     throw errors.forbidden();
   const file = await downloadTelegramFile(decoded);
-  if (!file) throw errors.notFound("Fayl");
+  if (!file) throw errors.notFound("file");
   return new Response(file.body, {
     headers: { "content-type": file.contentType, "cache-control": "private, max-age=3600" },
   });

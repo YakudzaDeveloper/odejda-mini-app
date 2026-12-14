@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChartColumn, ChevronRight, CircleCheck, Circle, Hourglass, PackageCheck, Plus, ReceiptText, Sparkles, Store, TriangleAlert } from "lucide-react";
-import { formatMoney } from "@/lib/shared";
+import { currency } from "@/lib/i18n";
+import { Rich, useT } from "@/lib/client/lang";
 import { api, errorMessage } from "@/lib/client/api";
 import { toast, useCatalog, useSession } from "@/lib/client/store";
 import { confirmDialog, haptic } from "@/lib/client/tg";
@@ -20,23 +21,26 @@ export default function AdminDashboard() {
   const session = useSession((s) => s.session);
   const storeName = useCatalog((s) => s.catalog?.settings.storeName);
   const [deleting, setDeleting] = useState(false);
+  const { t, lang, money: formatMoney } = useT();
+  const d = t.admin.dash;
+  const cur = currency(lang);
 
   if (!data) return <PageSpinner />;
   const { stats, checklist } = data;
   const doneCount = checklist.filter((c) => c.done).length;
   const attention = [
-    { label: "Chekni tekshirish", n: stats.pending.review, icon: ReceiptText, href: "/admin/orders?group=new", tone: "text-info" },
-    { label: "Toʻlov kutilmoqda", n: stats.pending.awaiting, icon: Hourglass, href: "/admin/orders?group=new", tone: "text-warning" },
-    { label: "Joʻnatish kerak", n: stats.pending.toShip, icon: PackageCheck, href: "/admin/orders?group=active", tone: "text-success" },
+    { label: d.review, n: stats.pending.review, icon: ReceiptText, href: "/admin/orders?group=new", tone: "text-info" },
+    { label: d.awaiting, n: stats.pending.awaiting, icon: Hourglass, href: "/admin/orders?group=new", tone: "text-warning" },
+    { label: d.toShip, n: stats.pending.toShip, icon: PackageCheck, href: "/admin/orders?group=active", tone: "text-success" },
   ];
 
   return (
     <main className="page space-y-6">
       <AdminHeader
-        title={`Salom, ${session?.user.firstName ?? "admin"} 👋`}
-        subtitle={`${storeName ?? "Doʻkon"} boshqaruv paneli`}
+        title={d.hello(session?.user.firstName ?? "admin")}
+        subtitle={d.panel(storeName ?? "Odejda")}
         action={
-          <Link href="/" className="pressable flex size-11 items-center justify-center rounded-2xl bg-bg2" aria-label="Doʻkonni koʻrish">
+          <Link href="/" className="pressable flex size-11 items-center justify-center rounded-2xl bg-bg2" aria-label={d.viewStore}>
             <Store className="size-5" />
           </Link>
         }
@@ -47,8 +51,7 @@ export default function AdminDashboard() {
           <div className="flex gap-3">
             <Sparkles className="mt-0.5 size-5 shrink-0 text-[#d48806]" />
             <p className="text-[14px] leading-snug">
-              Doʻkonda <b>{data.demoProducts} ta namuna mahsulot</b> bor. Ular faqat adminlarga koʻrinadi va dizaynni koʻrsatish uchun
-              qoʻshilgan. Oʻz mahsulotlaringizni qoʻshgach, ularni oʻchiring.
+              <Rich text={d.demoText} values={{ n: data.demoProducts }} />
             </p>
           </div>
           <Button
@@ -57,12 +60,12 @@ export default function AdminDashboard() {
             className="mt-3"
             loading={deleting}
             onClick={async () => {
-              if (!(await confirmDialog("Barcha namuna mahsulotlar, kategoriyalar va bannerlar oʻchirilsinmi?"))) return;
+              if (!(await confirmDialog(d.deleteDemoConfirm))) return;
               setDeleting(true);
               try {
                 await api("/api/admin/demo", { method: "DELETE" });
                 haptic.success();
-                toast.success("Namuna maʼlumotlar oʻchirildi");
+                toast.success(d.demoDeleted);
                 useCatalog.getState().load({ fresh: true });
                 mutate();
               } catch (err) {
@@ -72,7 +75,7 @@ export default function AdminDashboard() {
               }
             }}
           >
-            Namunalarni oʻchirish
+            {d.deleteDemo}
           </Button>
         </div>
       )}
@@ -80,7 +83,7 @@ export default function AdminDashboard() {
       {doneCount < checklist.length && (
         <section className="mx-4 rounded-2xl bg-bg2 p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-bold">Doʻkonni ishga tushirish</h2>
+            <h2 className="text-[16px] font-bold">{d.launch}</h2>
             <span className="text-[13px] font-semibold text-muted tabular">
               {doneCount}/{checklist.length}
             </span>
@@ -100,7 +103,7 @@ export default function AdminDashboard() {
                 ) : (
                   <Circle className="size-5 shrink-0 text-faint" />
                 )}
-                <span className={`flex-1 text-[14.5px] ${c.done ? "text-muted line-through" : "font-medium"}`}>{c.label}</span>
+                <span className={`flex-1 text-[14.5px] ${c.done ? "text-muted line-through" : "font-medium"}`}>{d.checklist[c.key] ?? c.label}</span>
                 {!c.done && <ChevronRight className="size-4 text-faint" />}
               </Link>
             ))}
@@ -125,7 +128,7 @@ export default function AdminDashboard() {
         <Link href="/admin/products?filter=low" className="pressable mx-4 flex items-center gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] p-4">
           <TriangleAlert className="size-5 shrink-0 text-warning" />
           <span className="flex-1 text-[14px]">
-            <b>{data.lowStock} ta mahsulot</b> tugab qolmoqda — qoldiqni toʻldiring
+            <Rich text={d.lowStock} values={{ n: data.lowStock }} />
           </span>
           <ChevronRight className="size-4 text-faint" />
         </Link>
@@ -133,21 +136,26 @@ export default function AdminDashboard() {
 
       <section className="space-y-2 px-4">
         <div className="grid grid-cols-2 gap-2">
-          <StatCard tone="accent" label="Bugungi tushum" value={`${shortMoney(stats.today.revenue)} soʻm`} hint={`${stats.today.orders} ta buyurtma`} />
-          <StatCard label="7 kunlik tushum" value={`${shortMoney(stats.revenue)} soʻm`} hint={`${stats.orders} ta buyurtma`} />
-          <StatCard label="Oʻrtacha chek" value={`${shortMoney(stats.avgOrder)} soʻm`} />
-          <StatCard label="Mijozlar" value={stats.users.total} hint={`+${stats.users.newUsers} ta yangi (7 kun)`} />
+          <StatCard
+            tone="accent"
+            label={d.todayRevenue}
+            value={`${shortMoney(stats.today.revenue)} ${cur}`}
+            hint={d.ordersCount(stats.today.orders)}
+          />
+          <StatCard label={d.revenue7} value={`${shortMoney(stats.revenue)} ${cur}`} hint={d.ordersCount(stats.orders)} />
+          <StatCard label={d.avgOrder} value={`${shortMoney(stats.avgOrder)} ${cur}`} />
+          <StatCard label={d.customers} value={stats.users.total} hint={d.newCustomers(stats.users.newUsers)} />
         </div>
         <RevenueChart daily={stats.daily} />
         <Link href="/admin/stats" className="pressable flex h-12 items-center justify-center gap-2 rounded-2xl bg-bg2 text-[14.5px] font-semibold">
           <ChartColumn className="size-[18px]" />
-          Batafsil statistika
+          {d.detailedStats}
         </Link>
       </section>
 
       {stats.topProducts.length > 0 && (
         <section>
-          <SectionTitle title="Eng koʻp sotilganlar (7 kun)" />
+          <SectionTitle title={d.topSold} />
           <div className="mx-4 rounded-2xl bg-bg2 px-4">
             {stats.topProducts.map((p, i) => (
               <Link key={p.product_id} href={`/admin/products/${p.product_id}`} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
@@ -157,7 +165,7 @@ export default function AdminDashboard() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14px] font-medium">{p.title}</div>
-                  <div className="text-[12.5px] text-muted">{p.qty} dona · {formatMoney(p.revenue)}</div>
+                  <div className="text-[12.5px] text-muted">{d.soldLine(p.qty, formatMoney(p.revenue))}</div>
                 </div>
               </Link>
             ))}
@@ -167,10 +175,10 @@ export default function AdminDashboard() {
 
       <section>
         <SectionTitle
-          title="Faol buyurtmalar"
+          title={d.activeOrders}
           action={
             <Link href="/admin/orders" className="text-[14px] font-medium text-muted">
-              Barchasi
+              {t.common.all}
             </Link>
           }
         />
@@ -181,13 +189,13 @@ export default function AdminDashboard() {
             ))}
           </div>
         ) : (
-          <p className="px-4 text-[14px] text-muted">Hozircha faol buyurtmalar yoʻq.</p>
+          <p className="px-4 text-[14px] text-muted">{d.noActive}</p>
         )}
       </section>
 
       <div className="px-4">
         <Button block size="lg" icon={<Plus className="size-5" />} onClick={() => router.push("/admin/products/new")}>
-          Mahsulot qoʻshish
+          {d.addProduct}
         </Button>
       </div>
     </main>

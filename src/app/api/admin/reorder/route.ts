@@ -13,7 +13,7 @@ const Body = z.object({
 export const POST = api(async (req) => {
   await requireAdmin(req);
   const parsed = Body.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad("Notoʻgʻri soʻrov.");
+  if (!parsed.success) throw errors.bad("badRequest");
   const { table, ids } = parsed.data;
   await tx(async (t) => {
     for (let i = 0; i < ids.length; i++) {

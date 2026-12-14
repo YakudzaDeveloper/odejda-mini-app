@@ -15,7 +15,7 @@ export const POST = api(async (req) => {
   const { user } = await requireUser(req);
   const body = await readJson(req);
   const parsed = CreateOrderSchema.safeParse(body);
-  if (!parsed.success) throw errors.bad(parsed.error.issues[0]?.message ?? "Maʼlumotlar notoʻgʻri.");
+  if (!parsed.success) throw errors.fromZod(parsed.error);
   await upsertUser(user);
   const role = await getRole(user.id);
   const order = await createOrder(user.id, parsed.data, role);

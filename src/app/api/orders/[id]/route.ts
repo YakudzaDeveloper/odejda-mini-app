@@ -7,7 +7,7 @@ export const GET = api(async (req, ctx: RouteContext<"/api/orders/[id]">) => {
   const { user } = await requireUser(req);
   const id = Number((await ctx.params).id);
   const row = Number.isFinite(id) ? await getOrderRow(id) : null;
-  if (!row || row.user_id !== user.id) throw errors.notFound("Buyurtma");
+  if (!row || row.user_id !== user.id) throw errors.notFound("order");
   const [events, reviews] = await Promise.all([
     getOrderEvents(id),
     q<{ product_id: number; rating: number; text: string }>(

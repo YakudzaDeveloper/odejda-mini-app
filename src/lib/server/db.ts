@@ -76,8 +76,14 @@ async function migrate(): Promise<void> {
   }
 
   try {
-    const { seedDemoIfEmpty } = await import("./demo");
+    const { applyDemoTranslations, seedDemoIfEmpty } = await import("./demo");
     await seedDemoIfEmpty();
+    await applyDemoTranslations();
+    await rawQuery(
+      `INSERT INTO app_meta (key, value) VALUES ('catalog_version', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [Date.now().toString(36)],
+    );
   } catch (err) {
     console.error("[db] namuna maʼlumotlarni qoʻshishda xato:", err);
   }

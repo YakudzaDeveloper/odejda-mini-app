@@ -6,19 +6,21 @@ import { Heart, House, LayoutGrid, ShoppingBag, UserRound } from "lucide-react";
 import { useCartCount } from "@/lib/client/cart";
 import { useFavorites } from "@/lib/client/store";
 import { haptic } from "@/lib/client/tg";
+import { useT } from "@/lib/client/lang";
 
 const TABS = [
-  { href: "/", label: "Asosiy", icon: House },
-  { href: "/catalog", label: "Katalog", icon: LayoutGrid },
-  { href: "/cart", label: "Savat", icon: ShoppingBag },
-  { href: "/favorites", label: "Sevimlilar", icon: Heart },
-  { href: "/profile", label: "Profil", icon: UserRound },
-];
+  { href: "/", key: "home", icon: House },
+  { href: "/catalog", key: "catalog", icon: LayoutGrid },
+  { href: "/cart", key: "cart", icon: ShoppingBag },
+  { href: "/favorites", key: "favorites", icon: Heart },
+  { href: "/profile", key: "profile", icon: UserRound },
+] as const;
 
 export function TabBar() {
   const pathname = usePathname();
   const cartCount = useCartCount();
   const favCount = useFavorites((s) => s.ids.length);
+  const { t: tr } = useT();
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/92 backdrop-blur-xl"
@@ -51,7 +53,7 @@ export function TabBar() {
                   </span>
                 )}
               </span>
-              <span className={`text-[10.5px] leading-none ${active ? "font-semibold" : "font-medium"}`}>{t.label}</span>
+              <span className={`text-[10.5px] leading-none ${active ? "font-semibold" : "font-medium"}`}>{tr.nav[t.key]}</span>
             </Link>
           );
         })}

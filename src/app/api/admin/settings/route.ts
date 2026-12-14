@@ -2,14 +2,14 @@ import { z } from "zod";
 import { api, errors, ok, readJson } from "@/lib/server/errors";
 import { requireAdmin } from "@/lib/server/auth";
 import { getSettings, saveSettings } from "@/lib/server/config";
-import { ImageSchema } from "@/lib/server/admin";
+import { I18nRaw, ImageSchema, cleanI18n } from "@/lib/server/admin";
 
 const text = (max: number) => z.string().trim().max(max);
 const money = z.number().int().min(0).max(1_000_000_000);
 
 const SettingsPatch = z
   .object({
-    storeName: text(60).min(1, "Doʻkon nomini kiriting."),
+    storeName: text(60).min(1, "storeNameRequired"),
     tagline: text(120),
     about: text(2000),
     logo: ImageSchema.nullable(),
@@ -34,7 +34,7 @@ const SettingsPatch = z
             .string()
             .trim()
             .transform((s) => s.replace(/\D/g, ""))
-            .refine((s) => s.length >= 16 && s.length <= 19, "Karta raqami 16 xonali boʻlishi kerak."),
+            .refine((s) => s.length >= 16 && s.length <= 19, "cardNumberInvalid"),
           holder: text(80),
           bank: text(60),
         }),
@@ -45,6 +45,7 @@ const SettingsPatch = z
     minOrder: money,
     sizeGuide: text(3000),
     lowStockThreshold: z.number().int().min(0).max(100),
+    i18n: I18nRaw,
   })
   .partial();
 
@@ -56,10 +57,16 @@ export const GET = api(async (req) => {
 export const PUT = api(async (req) => {
   await requireAdmin(req);
   const parsed = SettingsPatch.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad(parsed.error.issues[0]?.message ?? "Maʼlumotlar notoʻgʻri.");
+  if (!parsed.success) throw errors.fromZod(parsed.error);
   const patch = parsed.data;
   if (patch.courierEnabled === false && patch.pickupEnabled === false)
-    throw errors.bad("Kamida bitta yetkazib berish usuli yoqilgan boʻlishi kerak.");
+    throw errors.bad("deliveryMethodRequired");
+  if (patch.i18n)
+    patch.i18n = cleanI18n(
+      patch.i18n,
+      ["tagline", "about", "deliveryNote", "pickupNote", "paymentNote", "sizeGuide", "address", "workingHours"] as const,
+      3000,
+    );
   if (patch.supportUsername) patch.supportUsername = patch.supportUsername.replace(/^@/, "").replace(/^https?:\/\/t\.me\//, "");
   return ok({ settings: await saveSettings(patch) });
 });

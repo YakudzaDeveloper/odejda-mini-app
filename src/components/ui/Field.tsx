@@ -1,7 +1,8 @@
 "use client";
 
 import { type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, useEffect, useRef, useState } from "react";
-import { formatNumber } from "@/lib/shared";
+import { currency } from "@/lib/i18n";
+import { useT } from "@/lib/client/lang";
 
 export function Field({
   label,
@@ -80,7 +81,7 @@ export function MoneyInput({
   value,
   onChange,
   placeholder = "0",
-  suffix = "soʻm",
+  suffix,
   invalid,
 }: {
   value: number | null;
@@ -89,12 +90,14 @@ export function MoneyInput({
   suffix?: string;
   invalid?: boolean;
 }) {
+  const { lang, num } = useT();
+  const formatNumber = num;
   const [text, setText] = useState(value != null ? formatNumber(value) : "");
   useEffect(() => {
     const parsed = Number(text.replace(/\D/g, "")) || null;
     if (parsed !== value) setText(value != null ? formatNumber(value) : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, [value, lang]);
   return (
     <div className="relative">
       <Input
@@ -110,7 +113,7 @@ export function MoneyInput({
         }}
         className="pr-16 tabular"
       />
-      <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[15px] text-faint">{suffix}</span>
+      <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[15px] text-faint">{suffix ?? currency(lang)}</span>
     </div>
   );
 }

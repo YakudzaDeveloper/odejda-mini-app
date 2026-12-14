@@ -12,9 +12,9 @@ function ext(contentType: string) {
 }
 
 export function validateImage(file: File | null): asserts file is File {
-  if (!file || typeof file === "string") throw errors.bad("Rasm tanlanmagan.");
-  if (!ALLOWED.has(file.type)) throw errors.bad("Faqat JPG, PNG yoki WEBP rasm yuklash mumkin.");
-  if (file.size > MAX_BYTES) throw errors.bad("Rasm hajmi 4 MB dan oshmasligi kerak.");
+  if (!file || typeof file === "string") throw errors.bad("imageMissing");
+  if (!ALLOWED.has(file.type)) throw errors.bad("imageType");
+  if (file.size > MAX_BYTES) throw errors.bad("imageSize");
 }
 
 /** Ommaviy rasm (mahsulot, banner, logo) — Vercel Blob'ga, bo'lmasa bazaga */

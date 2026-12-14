@@ -17,7 +17,7 @@ export const POST = api(async (req, ctx: RouteContext<"/api/admin/broadcasts/[id
     return ok({ broadcast: row ? mapBroadcast(row) : null });
   }
   const row = await broadcastStep(id);
-  if (!row) throw errors.notFound("Xabar");
+  if (!row) throw errors.notFound("message");
   return ok({ broadcast: mapBroadcast(row) });
 });
 

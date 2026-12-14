@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ShoppingBag, TicketPercent, Trash2, Truck, X } from "lucide-react";
-import { formatMoney, isSoldOut } from "@/lib/shared";
+import { isSoldOut } from "@/lib/shared";
+import { Rich, useT } from "@/lib/client/lang";
 import type { PromoCheck } from "@/lib/types";
 import { useCartLines } from "@/lib/client/cart";
 import { toast, useCart, useCatalogView } from "@/lib/client/store";
@@ -28,6 +29,8 @@ export default function CartPage() {
   const [code, setCode] = useState("");
   const [promoOpen, setPromoOpen] = useState(false);
   const [checking, setChecking] = useState(false);
+  const { t, money, title, color } = useT();
+  const formatMoney = money;
 
   const recommendations = useMemo(() => {
     const inCart = new Set(cart.lines.map((l) => l.item.productId));
@@ -40,7 +43,7 @@ export default function CartPage() {
   const applyPromo = async () => {
     if (!code.trim()) return;
     if (!inTelegram()) {
-      toast.error("Promokod qoʻllash uchun ilovani Telegram ichida oching.");
+      toast.error(t.cart.promoTelegramOnly);
       return;
     }
     setChecking(true);
@@ -48,7 +51,7 @@ export default function CartPage() {
       const res = await api<PromoCheck>("/api/promo", { body: { code: code.trim(), subtotal: cart.subtotal } });
       setPromo(res);
       haptic.success();
-      toast.success(`Promokod qoʻllandi: −${formatMoney(res.discount)}`);
+      toast.success(t.cart.promoApplied(formatMoney(res.discount)));
       setPromoOpen(false);
       setCode("");
     } catch (err) {
@@ -61,16 +64,16 @@ export default function CartPage() {
   if (!cart.lines.length) {
     return (
       <main className="page">
-        <h1 className="px-4 pt-4 text-[26px] font-extrabold tracking-[-0.02em]">Savat</h1>
+        <h1 className="px-4 pt-4 text-[26px] font-extrabold tracking-[-0.02em]">{t.cart.title}</h1>
         <EmptyState
           icon={<ShoppingBag className="size-9" strokeWidth={1.5} />}
-          title="Savatingiz boʻsh"
-          text="Yoqqan mahsulotlarni savatga qoʻshing — ular shu yerda saqlanadi."
-          action={<Button onClick={() => router.push("/")}>Xaridni boshlash</Button>}
+          title={t.cart.emptyTitle}
+          text={t.cart.emptyText}
+          action={<Button onClick={() => router.push("/")}>{t.cart.startShopping}</Button>}
         />
         {recommendations.length > 0 && (
           <section>
-            <h2 className="mb-3 px-4 text-[19px] font-bold">Sizga yoqishi mumkin</h2>
+            <h2 className="mb-3 px-4 text-[19px] font-bold">{t.cart.youMayLike}</h2>
             <ProductRail products={recommendations} />
           </section>
         )}
@@ -90,18 +93,18 @@ export default function CartPage() {
     <main className="page">
       <div className="flex items-end justify-between px-4 pt-4 pb-2">
         <div>
-          <h1 className="text-[26px] font-extrabold tracking-[-0.02em]">Savat</h1>
-          <p className="text-[14px] text-muted">{cart.count} ta mahsulot</p>
+          <h1 className="text-[26px] font-extrabold tracking-[-0.02em]">{t.cart.title}</h1>
+          <p className="text-[14px] text-muted">{t.common.items(cart.count)}</p>
         </div>
         <button
           type="button"
           onClick={async () => {
-            if (await confirmDialog("Savatdagi barcha mahsulotlar oʻchirilsinmi?")) clear();
+            if (await confirmDialog(t.cart.clearConfirm)) clear();
           }}
           className="pressable flex items-center gap-1 pb-1 text-[14px] font-medium text-muted"
         >
           <Trash2 className="size-4" />
-          Tozalash
+          {t.common.clear}
         </button>
       </div>
 
@@ -110,7 +113,7 @@ export default function CartPage() {
           <div className="flex items-center gap-2 text-[13.5px]">
             <Truck className="size-[18px] shrink-0" />
             <span>
-              Bepul yetkazishgacha <b>{formatMoney(cart.leftForFree)}</b> qoldi
+              <Rich text={t.cart.leftForFree} values={{ amount: <b>{formatMoney(cart.leftForFree)}</b> }} />
             </span>
           </div>
           <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-line">
@@ -123,7 +126,7 @@ export default function CartPage() {
       )}
       {cart.freeFrom > 0 && cart.leftForFree === 0 && (
         <div className="mx-4 mt-2 flex items-center gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--success)_12%,transparent)] p-3.5 text-[13.5px] font-medium text-success">
-          <Truck className="size-[18px]" /> Sizga yetkazib berish bepul! 🎉
+          <Truck className="size-[18px]" /> {t.cart.freeDelivery}
         </div>
       )}
 
@@ -138,11 +141,11 @@ export default function CartPage() {
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start justify-between gap-2">
                   <Link href={p ? `/product/${p.id}` : "#"} className="line-clamp-2 text-[14.5px] leading-snug font-medium">
-                    {p?.title ?? "Mahsulot mavjud emas"}
+                    {p ? title(p) : t.cart.unavailable}
                   </Link>
                   <button
                     type="button"
-                    aria-label="Olib tashlash"
+                    aria-label={t.common.remove}
                     onClick={() => remove(l.item.variantId)}
                     className="pressable -mt-1 -mr-1 flex size-8 shrink-0 items-center justify-center rounded-full text-faint"
                   >
@@ -150,17 +153,19 @@ export default function CartPage() {
                   </button>
                 </div>
                 <div className="mt-0.5 text-[13px] text-muted">
-                  {[l.variant?.size ? `Oʻlcham: ${l.variant.size}` : null, p?.colorName].filter(Boolean).join(" · ")}
+                  {[l.variant?.size ? t.cart.size(l.variant.size) : null, p?.colorName ? color(p.colorName) : null]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </div>
                 {!l.available ? (
-                  <div className="mt-1 text-[13px] font-semibold text-danger">Tugagan — savatdan olib tashlang</div>
+                  <div className="mt-1 text-[13px] font-semibold text-danger">{t.cart.soldOutRemove}</div>
                 ) : l.limited ? (
-                  <div className="mt-1 text-[13px] font-semibold text-warning">Faqat {l.variant?.stock} ta qoldi</div>
+                  <div className="mt-1 text-[13px] font-semibold text-warning">{t.cart.onlyLeft(l.variant?.stock ?? 0)}</div>
                 ) : null}
                 <div className="mt-auto flex items-end justify-between gap-2 pt-2">
                   <div>
                     <div className="text-[16px] font-bold tabular">{formatMoney(l.lineTotal || (p?.price ?? 0) * l.qty)}</div>
-                    {l.qty > 1 && p && <div className="text-[12px] text-faint tabular">{formatMoney(p.price)} / dona</div>}
+                    {l.qty > 1 && p && <div className="text-[12px] text-faint tabular">{formatMoney(p.price)} {t.cart.perPiece}</div>}
                   </div>
                   {l.available && (
                     <Stepper
@@ -186,12 +191,12 @@ export default function CartPage() {
               <div>
                 <div className="text-[14px] font-bold">{promo.code}</div>
                 <div className="text-[12.5px]">
-                  {promo.kind === "percent" ? `${promo.value}% chegirma` : `${formatMoney(promo.value)} chegirma`}
+                  {promo.kind === "percent" ? t.cart.promoPercent(promo.value) : t.cart.promoFixed(formatMoney(promo.value))}
                 </div>
               </div>
             </div>
             <button type="button" onClick={() => setPromo(null)} className="text-[13px] font-semibold text-muted">
-              Bekor qilish
+              {t.common.cancel}
             </button>
           </div>
         ) : promoOpen ? (
@@ -200,12 +205,12 @@ export default function CartPage() {
               autoFocus
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="PROMOKOD"
+              placeholder={t.cart.promoPlaceholder}
               className="uppercase"
               onKeyDown={(e) => e.key === "Enter" && applyPromo()}
             />
             <Button className="h-12" loading={checking} onClick={applyPromo}>
-              Qoʻllash
+              {t.cart.apply}
             </Button>
           </div>
         ) : (
@@ -215,25 +220,25 @@ export default function CartPage() {
             className="pressable flex h-12 w-full items-center gap-2.5 rounded-2xl bg-bg2 px-4 text-[15px] font-medium"
           >
             <TicketPercent className="size-5" />
-            Promokod bormi?
+            {t.cart.promoQuestion}
           </button>
         )}
       </div>
 
       <div className="mx-4 mt-3 rounded-2xl bg-bg2 px-4 py-3">
-        <Row label={`Mahsulotlar (${cart.count} ta)`} value={formatMoney(cart.subtotal)} />
-        {cart.savings > 0 && <Row label="Chegirmalar" value={<span className="text-sale">−{formatMoney(cart.savings)}</span>} />}
+        <Row label={t.cart.itemsRow(cart.count)} value={formatMoney(cart.subtotal)} />
+        {cart.savings > 0 && <Row label={t.cart.discounts} value={<span className="text-sale">−{formatMoney(cart.savings)}</span>} />}
         {promoDiscount > 0 && (
-          <Row label={`Promokod (${promo?.code})`} value={<span className="text-success">−{formatMoney(promoDiscount)}</span>} />
+          <Row label={t.cart.promoRow(promo?.code ?? "")} value={<span className="text-success">−{formatMoney(promoDiscount)}</span>} />
         )}
-        <Row label="Yetkazib berish" value={<span className="text-muted">keyingi qadamda</span>} />
+        <Row label={t.cart.deliveryRow} value={<span className="text-muted">{t.cart.nextStep}</span>} />
         <div className="my-2 border-t border-line" />
-        <Row label="Jami" value={formatMoney(total)} strong />
+        <Row label={t.cart.total} value={formatMoney(total)} strong />
       </div>
 
       {recommendations.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 px-4 text-[19px] font-bold">Bunga ham qarang</h2>
+          <h2 className="mb-3 px-4 text-[19px] font-bold">{t.cart.alsoLook}</h2>
           <ProductRail products={recommendations} />
         </section>
       )}
@@ -245,7 +250,7 @@ export default function CartPage() {
       >
         <div className="mx-auto flex max-w-[640px] items-center gap-4">
           <div className="min-w-0">
-            <div className="text-[12.5px] text-muted">Jami</div>
+            <div className="text-[12.5px] text-muted">{t.cart.total}</div>
             <div className="text-[19px] leading-tight font-extrabold tabular">{formatMoney(total)}</div>
           </div>
           <Button
@@ -254,7 +259,7 @@ export default function CartPage() {
             disabled={!cart.valid.length}
             onClick={() => {
               if (cart.lines.some((l) => !l.available)) {
-                toast.error("Savatda tugagan mahsulotlar bor — avval ularni olib tashlang.");
+                toast.error(t.cart.removeSoldOut);
                 return;
               }
               for (const l of cart.lines) if (l.limited && l.variant) setQty(l.item.variantId, l.variant.stock);
@@ -262,7 +267,7 @@ export default function CartPage() {
               router.push("/checkout");
             }}
           >
-            Rasmiylashtirish
+            {t.cart.checkout}
           </Button>
         </div>
       </div>

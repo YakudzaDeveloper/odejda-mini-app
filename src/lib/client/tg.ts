@@ -249,7 +249,9 @@ export function requestWriteAccess(): Promise<boolean> {
 }
 
 /** Joriy joylashuvni olish: Telegram LocationManager, bo'lmasa brauzer geolokatsiyasi */
-export function getLocation(): Promise<{ lat: number; lng: number } | { error: string }> {
+export type LocationError = "denied" | "unavailable" | "unsupported";
+
+export function getLocation(): Promise<{ lat: number; lng: number } | { error: LocationError }> {
   const w = tg();
   const lm = w?.LocationManager;
   if (w && inTelegram() && lm && versionAtLeast("8.0")) {
@@ -258,9 +260,8 @@ export function getLocation(): Promise<{ lat: number; lng: number } | { error: s
         if (!lm.isLocationAvailable) return browserGeo().then(resolve);
         lm.getLocation((data) => {
           if (data) resolve({ lat: data.latitude, lng: data.longitude });
-          else if (lm.isAccessRequested && !lm.isAccessGranted)
-            resolve({ error: "Joylashuvga ruxsat berilmagan. Telegram sozlamalaridan ruxsat bering." });
-          else resolve({ error: "Joylashuvni aniqlab boʻlmadi." });
+          else if (lm.isAccessRequested && !lm.isAccessGranted) resolve({ error: "denied" });
+          else resolve({ error: "unavailable" });
         });
       };
       if (lm.isInited) go();
@@ -270,14 +271,14 @@ export function getLocation(): Promise<{ lat: number; lng: number } | { error: s
   return browserGeo();
 }
 
-function browserGeo(): Promise<{ lat: number; lng: number } | { error: string }> {
+function browserGeo(): Promise<{ lat: number; lng: number } | { error: LocationError }> {
   return new Promise((resolve) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      return resolve({ error: "Qurilmangiz joylashuvni aniqlashni qoʻllamaydi." });
+      return resolve({ error: "unsupported" });
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => resolve({ error: "Joylashuvni aniqlab boʻlmadi. Ruxsat berilganini tekshiring." }),
+      () => resolve({ error: "unavailable" }),
       { enableHighAccuracy: true, timeout: 15000 },
     );
   });

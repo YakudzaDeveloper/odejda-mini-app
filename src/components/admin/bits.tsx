@@ -4,14 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import useSWR from "swr";
 import { type ReactNode, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Ellipsis, ImagePlus, LayoutDashboard, LoaderCircle, Package, Shirt, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, ImagePlus, Languages, LayoutDashboard, LoaderCircle, Package, Shirt, X } from "lucide-react";
 import type { ImageAsset } from "@/lib/types";
-import { formatNumber, formatShortDay } from "@/lib/shared";
+import { formatShortDay } from "@/lib/shared";
+import { type Lang, TRANSLATABLE_LANGS } from "@/lib/i18n";
+import { getT, useT } from "@/lib/client/lang";
 import { fetcher, errorMessage } from "@/lib/client/api";
 import { uploadImageAsset } from "@/lib/client/image";
 import { toast } from "@/lib/client/store";
 import { haptic } from "@/lib/client/tg";
 import { Img } from "@/components/ui/Img";
+import { Field, Input, Textarea } from "@/components/ui/Field";
+import { Segmented } from "@/components/ui/misc";
 
 export type Overview = {
   role: "owner" | "admin";
@@ -42,18 +46,19 @@ export function useOverview() {
 }
 
 const TABS = [
-  { href: "/admin", label: "Bosh sahifa", icon: LayoutDashboard },
-  { href: "/admin/orders", label: "Buyurtmalar", icon: Package },
-  { href: "/admin/products", label: "Mahsulotlar", icon: Shirt },
-  { href: "/admin/more", label: "Boshqa", icon: Ellipsis },
-];
+  { href: "/admin", key: "home", icon: LayoutDashboard },
+  { href: "/admin/orders", key: "orders", icon: Package },
+  { href: "/admin/products", key: "products", icon: Shirt },
+  { href: "/admin/more", key: "more", icon: Ellipsis },
+] as const;
 
-export const ADMIN_ROOTS = new Set(TABS.map((t) => t.href));
+export const ADMIN_ROOTS = new Set<string>(TABS.map((t) => t.href));
 
 export function AdminTabBar() {
   const pathname = usePathname();
   const { data } = useOverview();
   const badge = (data?.stats.pending.review ?? 0) + (data?.stats.pending.awaiting ?? 0);
+  const { t: tr } = useT();
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/92 backdrop-blur-xl"
@@ -79,7 +84,7 @@ export function AdminTabBar() {
                   </span>
                 )}
               </span>
-              <span className={`text-[10.5px] leading-none ${active ? "font-semibold" : "font-medium"}`}>{t.label}</span>
+              <span className={`text-[10.5px] leading-none ${active ? "font-semibold" : "font-medium"}`}>{tr.admin.tabs[t.key]}</span>
             </Link>
           );
         })}
@@ -120,11 +125,9 @@ export function StatCard({
   );
 }
 
+/** Qisqa summa (joriy tilda): 1 250 000 -> "1,3 mln" */
 export function shortMoney(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, "")} mlrd`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")} mln`;
-  if (n >= 10_000) return `${Math.round(n / 1000)} ming`;
-  return formatNumber(n);
+  return getT().shortMoney(n);
 }
 
 /** Oddiy ustunli diagramma (tushum) */
@@ -134,14 +137,15 @@ export function RevenueChart({ daily }: { daily: Stats["daily"] }) {
   const show = active ?? daily.length - 1;
   const cur = daily[show];
   const step = daily.length > 14 ? Math.ceil(daily.length / 7) : 1;
+  const { t, money } = useT();
   return (
     <div className="rounded-2xl bg-bg2 p-4">
       <div className="flex items-baseline justify-between">
         <div>
-          <div className="text-[12.5px] text-muted">{cur ? formatShortDay(cur.day) : ""} kuni tushum</div>
-          <div className="text-[20px] font-extrabold tabular">{cur ? `${formatNumber(cur.revenue)} soʻm` : "—"}</div>
+          <div className="text-[12.5px] text-muted">{t.admin.chart.dayRevenue(cur ? formatShortDay(cur.day) : "")}</div>
+          <div className="text-[20px] font-extrabold tabular">{cur ? money(cur.revenue) : "—"}</div>
         </div>
-        <div className="text-right text-[12.5px] text-muted">{cur?.orders ?? 0} ta buyurtma</div>
+        <div className="text-right text-[12.5px] text-muted">{t.admin.chart.orders(cur?.orders ?? 0)}</div>
       </div>
       <div className="mt-4 flex h-[120px] items-end gap-[3px]" onMouseLeave={() => setActive(null)}>
         {daily.map((d, i) => (
@@ -179,7 +183,7 @@ export function ImagePicker({
   onChange,
   aspect = "1/1",
   folder = "misc",
-  label = "Rasm yuklash",
+  label,
   className = "",
 }: {
   value: ImageAsset | null;
@@ -191,6 +195,7 @@ export function ImagePicker({
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const { t } = useT();
   return (
     <div className={`relative ${className}`}>
       <input
@@ -219,7 +224,7 @@ export function ImagePicker({
           <button
             type="button"
             onClick={() => onChange(null)}
-            aria-label="Rasmni olib tashlash"
+            aria-label={t.admin.image.remove}
             className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-black/60 text-white"
           >
             <X className="size-4" />
@@ -229,7 +234,7 @@ export function ImagePicker({
             onClick={() => ref.current?.click()}
             className="absolute bottom-2 left-2 rounded-xl bg-black/60 px-3 py-1.5 text-[13px] font-semibold text-white"
           >
-            Almashtirish
+            {t.admin.image.replace}
           </button>
         </div>
       ) : (
@@ -240,7 +245,7 @@ export function ImagePicker({
           style={{ aspectRatio: aspect }}
         >
           {busy ? <LoaderCircle className="size-7 animate-spin" /> : <ImagePlus className="size-7" strokeWidth={1.6} />}
-          <span className="text-[14px] font-medium">{busy ? "Yuklanmoqda..." : label}</span>
+          <span className="text-[14px] font-medium">{busy ? t.admin.image.uploading : (label ?? t.admin.image.upload)}</span>
         </button>
       )}
       {busy && value && (
@@ -258,6 +263,7 @@ export function ImagesEditor({ value, onChange }: { value: ImageAsset[]; onChang
   const [pending, setPending] = useState(0);
   const latest = useRef(value);
   latest.current = value;
+  const { t } = useT();
 
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
@@ -301,12 +307,12 @@ export function ImagesEditor({ value, onChange }: { value: ImageAsset[]; onChang
             <Img image={img} thumb aspect="3/4" rounded="rounded-xl" />
             {i === 0 && (
               <span className="absolute top-1.5 left-1.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[10.5px] font-semibold text-white">
-                Asosiy
+                {t.admin.image.main}
               </span>
             )}
             <button
               type="button"
-              aria-label="Oʻchirish"
+              aria-label={t.common.delete}
               onClick={() => onChange(value.filter((_, k) => k !== i))}
               className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"
             >
@@ -315,7 +321,7 @@ export function ImagesEditor({ value, onChange }: { value: ImageAsset[]; onChang
             <div className="absolute inset-x-1.5 bottom-1.5 flex justify-between">
               <button
                 type="button"
-                aria-label="Chapga"
+                aria-label={t.common.left}
                 disabled={i === 0}
                 onClick={() => move(i, -1)}
                 className="flex size-7 items-center justify-center rounded-full bg-black/60 text-white disabled:opacity-0"
@@ -324,7 +330,7 @@ export function ImagesEditor({ value, onChange }: { value: ImageAsset[]; onChang
               </button>
               <button
                 type="button"
-                aria-label="Oʻngga"
+                aria-label={t.common.right}
                 disabled={i === value.length - 1}
                 onClick={() => move(i, 1)}
                 className="flex size-7 items-center justify-center rounded-full bg-black/60 text-white disabled:opacity-0"
@@ -346,11 +352,99 @@ export function ImagesEditor({ value, onChange }: { value: ImageAsset[]; onChang
             className="pressable flex aspect-[3/4] w-[108px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line text-muted"
           >
             <ImagePlus className="size-6" strokeWidth={1.6} />
-            <span className="text-[12.5px] font-medium">Rasm qoʻshish</span>
+            <span className="text-[12.5px] font-medium">{t.admin.image.add}</span>
           </button>
         )}
       </div>
-      <p className="mt-2 text-[12.5px] text-faint">Birinchi rasm — asosiy. Tartibni ← → tugmalari bilan oʻzgartiring.</p>
+      <p className="mt-2 text-[12.5px] text-faint">{t.admin.image.hint}</p>
+    </div>
+  );
+}
+
+// ---------------- Kontent tarjimalari (admin formalar uchun) ----------------
+
+export type I18nValue<K extends string> = Partial<Record<Lang, Partial<Record<K, string>>>>;
+
+const TAB_NAMES: Record<Lang, string> = { uz: "Oʻzbekcha", kaa: "Qaraqalpaq", ru: "Русский", en: "English" };
+
+function filledLangs<K extends string>(value: I18nValue<K> | undefined, keys: K[]): Lang[] {
+  return TRANSLATABLE_LANGS.filter((l) => keys.some((k) => value?.[l]?.[k]?.trim()));
+}
+
+/**
+ * "Boshqa tillarda" bloki: qaraqalpaq, rus va ingliz tilidagi matnlar.
+ * Bo'sh qolgan maydon o'rniga mijozga asosiy (o'zbekcha) matn ko'rsatiladi.
+ */
+export function TranslationsEditor<K extends string>({
+  value,
+  onChange,
+  fields,
+  title,
+  hint,
+}: {
+  value: I18nValue<K> | undefined;
+  onChange: (v: I18nValue<K>) => void;
+  fields: { key: K; label: string; base?: string | null; multiline?: boolean }[];
+  title?: string;
+  hint?: string;
+}) {
+  const { t } = useT();
+  const keys = fields.map((f) => f.key);
+  const filled = filledLangs(value, keys);
+  const [open, setOpen] = useState(filled.length > 0);
+  const [tab, setTab] = useState<Lang>(TRANSLATABLE_LANGS[0]);
+  const set = (k: K, text: string) => {
+    const next: I18nValue<K> = { ...(value ?? {}) };
+    next[tab] = { ...(next[tab] ?? {}), [k]: text } as Partial<Record<K, string>>;
+    onChange(next);
+  };
+  return (
+    <div className="rounded-2xl border border-line">
+      <button
+        type="button"
+        onClick={() => {
+          haptic.select();
+          setOpen((o) => !o);
+        }}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left"
+      >
+        <Languages className="size-5 shrink-0 text-muted" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold">{title ?? t.admin.translations}</span>
+          <span className="block text-[12.5px] text-muted">
+            {TRANSLATABLE_LANGS.map((l) => (
+              <span key={l} className={`mr-2 font-semibold ${filled.includes(l) ? "text-success" : "text-faint"}`}>
+                {filled.includes(l) ? "✓ " : ""}
+                {l === "kaa" ? "QQ" : l.toUpperCase()}
+              </span>
+            ))}
+          </span>
+        </span>
+        <ChevronDown className={`size-5 shrink-0 text-faint transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="space-y-3 px-4 pb-4">
+          <p className="text-[12.5px] text-faint">{hint ?? t.admin.translationsHint}</p>
+          <Segmented
+            value={tab}
+            onChange={setTab}
+            options={TRANSLATABLE_LANGS.map((l) => ({ value: l, label: TAB_NAMES[l] }))}
+          />
+          {fields.map((f) => {
+            const v = value?.[tab]?.[f.key] ?? "";
+            const ph = f.base?.trim() || "";
+            return (
+              <Field key={`${tab}-${f.key}`} label={f.label}>
+                {f.multiline ? (
+                  <Textarea value={v} placeholder={ph} rows={3} onChange={(e) => set(f.key, e.target.value)} />
+                ) : (
+                  <Input value={v} placeholder={ph} onChange={(e) => set(f.key, e.target.value)} />
+                )}
+              </Field>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

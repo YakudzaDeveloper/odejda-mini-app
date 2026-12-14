@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { type Lang, detectLang, isLang } from "@/lib/i18n";
 import { getBotToken } from "./config";
 import { q, q1 } from "./db";
 import { env } from "./env";
@@ -127,4 +128,34 @@ export async function upsertUser(
       !!(opts.allowsWrite ?? u.allows_write_to_pm),
     ],
   );
+}
+
+/** Foydalanuvchi tili: o'zi tanlagan (users.lang) yoki Telegram tilidan aniqlangan */
+export async function userLang(userId: number, fallbackCode?: string | null): Promise<Lang> {
+  const row = await q1<{ lang: string | null; language_code: string | null }>(
+    "SELECT lang, language_code FROM users WHERE id = $1",
+    [userId],
+  );
+  if (isLang(row?.lang)) return row.lang;
+  return detectLang(row?.language_code ?? fallbackCode ?? null);
+}
+
+export async function usersLangs(ids: number[]): Promise<Map<number, Lang>> {
+  const map = new Map<number, Lang>();
+  if (!ids.length) return map;
+  const rows = await q<{ id: number; lang: string | null; language_code: string | null }>(
+    "SELECT id, lang, language_code FROM users WHERE id = ANY($1::bigint[])",
+    [ids],
+  );
+  for (const r of rows) map.set(r.id, isLang(r.lang) ? r.lang : detectLang(r.language_code));
+  for (const id of ids) if (!map.has(id)) map.set(id, detectLang(null));
+  return map;
+}
+
+export async function setUserLang(userId: number, lang: Lang): Promise<boolean> {
+  const row = await q1<{ prev: string | null }>(
+    "UPDATE users SET lang = $2 WHERE id = $1 RETURNING (SELECT lang FROM users WHERE id = $1) AS prev",
+    [userId, lang],
+  );
+  return row?.prev !== lang;
 }

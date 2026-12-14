@@ -11,9 +11,9 @@ export const POST = api(async (req, ctx: RouteContext<"/api/orders/[id]/receipt"
   const { user } = await requireUser(req);
   const id = Number((await ctx.params).id);
   const order = Number.isFinite(id) ? await getOrderRow(id) : null;
-  if (!order || order.user_id !== user.id) throw errors.notFound("Buyurtma");
+  if (!order || order.user_id !== user.id) throw errors.notFound("order");
   if (!["awaiting_payment", "payment_review"].includes(order.status))
-    throw errors.conflict("Bu buyurtma uchun chek yuklash shart emas.");
+    throw errors.conflict("receiptNotNeeded");
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file") as File | null;

@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { PAID_STATUSES } from "@/lib/shared";
-import type { ImageAsset } from "@/lib/types";
+import type { I18nMap, ImageAsset } from "@/lib/types";
+import { TRANSLATABLE_LANGS } from "@/lib/i18n";
 import { q, q1, tx } from "./db";
 import { bumpCatalogVersion } from "./config";
 import { errors } from "./errors";
@@ -18,8 +19,27 @@ export const ImageSchema = z.object({
 
 const money = z.number().int().min(0).max(1_000_000_000);
 
+/** Tarjimalar: { ru: { title: "..." } } — faqat ruxsat etilgan tillar/kalitlar, bo'sh qiymatlarsiz */
+export const I18nRaw = z.record(z.string(), z.record(z.string(), z.string().max(5000))).optional();
+
+export function cleanI18n<K extends string>(raw: unknown, keys: readonly K[], max = 4000): I18nMap<K> {
+  const out: I18nMap<K> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const lang of TRANSLATABLE_LANGS) {
+    const src = (raw as Record<string, Record<string, unknown>>)[lang];
+    if (!src || typeof src !== "object") continue;
+    const entry: Partial<Record<K, string>> = {};
+    for (const k of keys) {
+      const v = typeof src[k] === "string" ? (src[k] as string).trim().slice(0, max) : "";
+      if (v) entry[k] = v;
+    }
+    if (Object.keys(entry).length) out[lang] = entry;
+  }
+  return out;
+}
+
 export const ProductInputSchema = z.object({
-  title: z.string().trim().min(2, "Mahsulot nomini kiriting.").max(140),
+  title: z.string().trim().min(2, "productTitleRequired").max(140),
   description: z.string().trim().max(4000).default(""),
   categoryId: z.number().int().positive().nullable().default(null),
   price: money,
@@ -33,6 +53,7 @@ export const ProductInputSchema = z.object({
   images: z.array(ImageSchema).max(12).default([]),
   tags: z.array(z.enum(["new", "hit"])).max(4).default([]),
   isActive: z.boolean().default(true),
+  i18n: I18nRaw,
   variants: z
     .array(
       z.object({
@@ -65,7 +86,7 @@ function cleanVariants(variants: ProductInput["variants"]) {
 
 export async function getAdminProduct(id: number) {
   const row = await q1<ProductRow & { is_active: boolean }>(`${PRODUCT_SELECT} WHERE p.id = $1`, [id]);
-  if (!row) throw errors.notFound("Mahsulot");
+  if (!row) throw errors.notFound("product");
   return { ...mapProduct(row), isActive: row.is_active };
 }
 
@@ -91,8 +112,8 @@ export async function createProduct(input: ProductInput, extra: { groupId?: numb
   const variants = cleanVariants(input.variants);
   const id = await tx(async (t) => {
     const row = await t.q1<{ id: number }>(
-      `INSERT INTO products (category_id, group_id, title, description, price, old_price, color_name, color_hex, images, tags, is_active, sort)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::text[], $11,
+      `INSERT INTO products (category_id, group_id, title, description, price, old_price, color_name, color_hex, images, tags, is_active, i18n, sort)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::text[], $11, $12::jsonb,
                COALESCE((SELECT max(sort) + 1 FROM products), 0))
        RETURNING id`,
       [
@@ -107,6 +128,7 @@ export async function createProduct(input: ProductInput, extra: { groupId?: numb
         JSON.stringify(input.images),
         input.tags,
         input.isActive,
+        JSON.stringify(cleanI18n(input.i18n, ["title", "description"] as const)),
       ],
     );
     if (!row) throw new Error("Mahsulot yaratilmadi");
@@ -122,12 +144,12 @@ export async function createProduct(input: ProductInput, extra: { groupId?: numb
 export async function updateProduct(id: number, input: ProductInput) {
   const variants = cleanVariants(input.variants);
   const prev = await q1<{ images: ImageAsset[] }>("SELECT images FROM products WHERE id = $1", [id]);
-  if (!prev) throw errors.notFound("Mahsulot");
+  if (!prev) throw errors.notFound("product");
   await tx(async (t) => {
     await t.q(
       `UPDATE products SET category_id = $2, title = $3, description = $4, price = $5, old_price = $6,
          color_name = $7, color_hex = $8, images = $9::jsonb, tags = $10::text[], is_active = $11, is_demo = false,
-         updated_at = now()
+         i18n = $12::jsonb, updated_at = now()
        WHERE id = $1`,
       [
         id,
@@ -141,6 +163,7 @@ export async function updateProduct(id: number, input: ProductInput) {
         JSON.stringify(input.images),
         input.tags,
         input.isActive,
+        JSON.stringify(cleanI18n(input.i18n, ["title", "description"] as const)),
       ],
     );
     await syncVariants({ q: t.q as typeof q }, id, variants);
@@ -158,7 +181,7 @@ export async function deleteProduct(id: number) {
     "SELECT images, group_id FROM products WHERE id = $1",
     [id],
   );
-  if (!prev) throw errors.notFound("Mahsulot");
+  if (!prev) throw errors.notFound("product");
   await q("DELETE FROM products WHERE id = $1", [id]);
   await deleteImages(urlsOf(prev.images));
   await bumpCatalogVersion();
@@ -181,6 +204,7 @@ export async function duplicateAsColor(id: number) {
       images: [],
       tags: src.tags.filter((t): t is "new" | "hit" => t === "new" || t === "hit"),
       isActive: false,
+      i18n: src.i18n as Record<string, Record<string, string>> | undefined,
       variants: src.variants.map((v) => ({ size: v.size, stock: 0 })),
     },
     { groupId },
@@ -206,13 +230,23 @@ export async function deleteDemoData() {
 // ---------------- Kategoriyalar ----------------
 
 export const CategoryInputSchema = z.object({
-  name: z.string().trim().min(1, "Kategoriya nomini kiriting.").max(60),
+  name: z.string().trim().min(1, "categoryNameRequired").max(60),
   image: ImageSchema.nullable().default(null),
   isActive: z.boolean().default(true),
+  i18n: I18nRaw,
 });
 
 export async function listAdminCategories() {
-  return q<{ id: number; name: string; image: ImageAsset | null; sort: number; is_active: boolean; is_demo: boolean; products: number }>(
+  return q<{
+    id: number;
+    name: string;
+    image: ImageAsset | null;
+    sort: number;
+    is_active: boolean;
+    is_demo: boolean;
+    products: number;
+    i18n: I18nMap<"name"> | null;
+  }>(
     `SELECT c.*, (SELECT count(*)::int FROM products p WHERE p.category_id = c.id) AS products
      FROM categories c ORDER BY c.sort, c.id`,
   );

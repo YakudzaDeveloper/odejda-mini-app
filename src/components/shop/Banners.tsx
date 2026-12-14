@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Banner, Category } from "@/lib/types";
 import { Img } from "@/components/ui/Img";
 import { openExternal } from "@/lib/client/tg";
+import { useT } from "@/lib/client/lang";
 
 export function linkTarget(link: string | null): string | null {
   if (!link) return null;
@@ -18,6 +19,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const touching = useRef(false);
+  const { bannerTitle, bannerSub } = useT();
 
   useEffect(() => {
     const el = ref.current;
@@ -63,8 +65,8 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
               <Img image={b.image} aspect="2/1" rounded="rounded-[22px]" priority={i === 0} />
               {(b.title || b.subtitle) && (
                 <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/55 via-black/10 to-transparent p-4">
-                  {b.title && <div className="text-[21px] leading-tight font-bold text-white">{b.title}</div>}
-                  {b.subtitle && <div className="mt-1 text-[14px] text-white/85">{b.subtitle}</div>}
+                  {b.title && <div className="text-[21px] leading-tight font-bold text-white">{bannerTitle(b)}</div>}
+                  {b.subtitle && <div className="mt-1 text-[14px] text-white/85">{bannerSub(b)}</div>}
                 </div>
               )}
             </div>
@@ -96,6 +98,7 @@ export function CategoryStrip({
   onSelect: (id: number | null) => void;
   activeId?: number | null;
 }) {
+  const { cat } = useT();
   return (
     <div className="scrollbar-none flex gap-3 overflow-x-auto px-4 pb-1">
       {categories.map((c) => (
@@ -110,7 +113,7 @@ export function CategoryStrip({
           >
             <Img image={coverFor(c)} thumb aspect="1/1" rounded="rounded-[22px]" />
           </span>
-          <span className="line-clamp-2 text-center text-[12px] leading-tight font-medium">{c.name}</span>
+          <span className="line-clamp-2 text-center text-[12px] leading-tight font-medium">{cat(c)}</span>
         </button>
       ))}
     </div>

@@ -3,7 +3,8 @@
 import useSWR from "swr";
 import { useState } from "react";
 import { Plus, TicketPercent } from "lucide-react";
-import { formatDate, formatMoney } from "@/lib/shared";
+import { currency } from "@/lib/i18n";
+import { useT } from "@/lib/client/lang";
 import { api, errorMessage, fetcher } from "@/lib/client/api";
 import { toast } from "@/lib/client/store";
 import { confirmDialog, haptic } from "@/lib/client/tg";
@@ -32,6 +33,8 @@ export default function PromosPage() {
   const { data, mutate } = useSWR<{ promos: Promo[] }>("/api/admin/promos", fetcher);
   const [edit, setEdit] = useState<Promo | null>(null);
   const [saving, setSaving] = useState(false);
+  const { t, lang, money: formatMoney, date: formatDate } = useT();
+  const pr = t.admin.promos;
 
   const save = async () => {
     if (!edit) return;
@@ -50,7 +53,7 @@ export default function PromosPage() {
       if (edit.id) await api(`/api/admin/promos/${edit.id}`, { method: "PUT", body });
       else await api("/api/admin/promos", { body });
       haptic.success();
-      toast.success("Promokod saqlandi");
+      toast.success(pr.saved);
       setEdit(null);
       mutate();
     } catch (err) {
@@ -61,7 +64,7 @@ export default function PromosPage() {
   };
 
   const remove = async () => {
-    if (!edit?.id || !(await confirmDialog(`${edit.code} promokodi oʻchirilsinmi?`))) return;
+    if (!edit?.id || !(await confirmDialog(pr.deleteConfirm(edit.code)))) return;
     await api(`/api/admin/promos/${edit.id}`, { method: "DELETE" }).catch((e) => toast.error(errorMessage(e)));
     setEdit(null);
     mutate();
@@ -70,11 +73,11 @@ export default function PromosPage() {
   return (
     <main className="page">
       <AdminHeader
-        title="Promokodlar"
-        subtitle="Chegirma kodlari (masalan: YANGI10)"
+        title={pr.title}
+        subtitle={pr.subtitle}
         action={
           <Button icon={<Plus className="size-5" />} onClick={() => setEdit({ ...NEW })}>
-            Yangi
+            {pr.create}
           </Button>
         }
       />
@@ -101,16 +104,23 @@ export default function PromosPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-mono text-[16px] font-bold tracking-wide">{p.code}</div>
                   <div className="text-[13px] text-muted">
-                    {p.kind === "percent" ? `${p.value}%` : formatMoney(p.value ?? 0)} chegirma
-                    {p.minTotal ? ` · ${formatMoney(p.minTotal)} dan` : ""}
+                    {pr.discount(p.kind === "percent" ? `${p.value}%` : formatMoney(p.value ?? 0))}
+                    {p.minTotal ? pr.from(formatMoney(p.minTotal)) : ""}
                   </div>
                   <div className="mt-1 text-[12px] text-faint">
-                    Ishlatilgan: {p.usedCount ?? 0}
-                    {p.maxUses ? ` / ${p.maxUses}` : ""}
-                    {p.expiresAt ? ` · ${formatDate(p.expiresAt)} gacha` : ""}
+                    {pr.used(p.usedCount ?? 0, p.maxUses)}
+                    {p.expiresAt ? pr.until(formatDate(p.expiresAt)) : ""}
                   </div>
                 </div>
-                {!p.isActive ? <Badge>Oʻchiq</Badge> : expired ? <Badge tone="danger">Muddati oʻtgan</Badge> : exhausted ? <Badge tone="warning">Tugagan</Badge> : <Badge tone="success">Faol</Badge>}
+                {!p.isActive ? (
+                  <Badge>{pr.off}</Badge>
+                ) : expired ? (
+                  <Badge tone="danger">{pr.expired}</Badge>
+                ) : exhausted ? (
+                  <Badge tone="warning">{pr.exhausted}</Badge>
+                ) : (
+                  <Badge tone="success">{pr.active}</Badge>
+                )}
               </button>
             );
           })}
@@ -118,33 +128,33 @@ export default function PromosPage() {
       ) : (
         <EmptyState
           icon={<TicketPercent className="size-9" strokeWidth={1.5} />}
-          title="Promokodlar yoʻq"
-          text="Promokod yarating va uni Instagram yoki kanalingizda ulashing — mijozlar savatda kiritib chegirma oladi."
-          action={<Button onClick={() => setEdit({ ...NEW })}>Promokod yaratish</Button>}
+          title={pr.emptyTitle}
+          text={pr.emptyText}
+          action={<Button onClick={() => setEdit({ ...NEW })}>{pr.createPromo}</Button>}
         />
       )}
 
       <Sheet
         open={!!edit}
         onClose={() => setEdit(null)}
-        title={edit?.id ? "Promokodni tahrirlash" : "Yangi promokod"}
+        title={edit?.id ? pr.editTitle : pr.newTitle}
         full
         footer={
           <div className="flex gap-2">
             {edit?.id && (
               <Button variant="danger" onClick={remove}>
-                Oʻchirish
+                {t.common.delete}
               </Button>
             )}
             <Button className="flex-1" size="lg" loading={saving} onClick={save}>
-              Saqlash
+              {t.common.save}
             </Button>
           </div>
         }
       >
         {edit && (
           <div className="space-y-4">
-            <Field label="Kod" hint="Lotin harflari va raqamlar, masalan: YANGI10, BLACKFRIDAY">
+            <Field label={pr.code} hint={pr.codeHint}>
               <Input
                 value={edit.code}
                 onChange={(e) => setEdit({ ...edit, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "") })}
@@ -156,11 +166,11 @@ export default function PromosPage() {
               value={edit.kind}
               onChange={(v) => setEdit({ ...edit, kind: v })}
               options={[
-                { value: "percent", label: "Foizda (%)" },
-                { value: "fixed", label: "Summada (soʻm)" },
+                { value: "percent", label: pr.kindPercent },
+                { value: "fixed", label: `${pr.kindFixed} (${currency(lang)})` },
               ]}
             />
-            <Field label={edit.kind === "percent" ? "Chegirma foizi" : "Chegirma summasi"}>
+            <Field label={edit.kind === "percent" ? pr.percentLabel : pr.fixedLabel}>
               {edit.kind === "percent" ? (
                 <div className="relative">
                   <Input
@@ -175,11 +185,11 @@ export default function PromosPage() {
                 <MoneyInput value={edit.value} onChange={(v) => setEdit({ ...edit, value: v })} />
               )}
             </Field>
-            <Field label="Minimal xarid summasi" hint="Boʻsh qoldirsangiz — istalgan summaga amal qiladi">
+            <Field label={pr.minTotal} hint={pr.minTotalHint}>
               <MoneyInput value={edit.minTotal} onChange={(v) => setEdit({ ...edit, minTotal: v })} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Umumiy limit" hint="Boʻsh = cheksiz">
+              <Field label={pr.totalLimit} hint={pr.unlimitedHint}>
                 <Input
                   inputMode="numeric"
                   value={edit.maxUses ?? ""}
@@ -187,7 +197,7 @@ export default function PromosPage() {
                   placeholder="∞"
                 />
               </Field>
-              <Field label="Har bir mijozga" hint="0 = cheksiz">
+              <Field label={pr.perUser} hint={pr.perUserHint}>
                 <Input
                   inputMode="numeric"
                   value={edit.perUserLimit}
@@ -195,7 +205,7 @@ export default function PromosPage() {
                 />
               </Field>
             </div>
-            <Field label="Amal qilish muddati" hint="Boʻsh = muddatsiz">
+            <Field label={pr.expires} hint={pr.expiresHint}>
               <Input
                 type="date"
                 value={edit.expiresAt ? edit.expiresAt.slice(0, 10) : ""}
@@ -203,7 +213,7 @@ export default function PromosPage() {
               />
             </Field>
             <label className="flex h-14 items-center justify-between rounded-2xl bg-bg2 px-4">
-              <span className="text-[15px] font-medium">Faol</span>
+              <span className="text-[15px] font-medium">{pr.isActive}</span>
               <Switch checked={edit.isActive} onChange={(v) => setEdit({ ...edit, isActive: v })} />
             </label>
           </div>

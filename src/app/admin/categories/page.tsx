@@ -7,20 +7,31 @@ import type { ImageAsset } from "@/lib/types";
 import { api, errorMessage, fetcher } from "@/lib/client/api";
 import { toast, useCatalog } from "@/lib/client/store";
 import { confirmDialog, haptic } from "@/lib/client/tg";
-import { AdminHeader, ImagePicker } from "@/components/admin/bits";
+import { AdminHeader, type I18nValue, ImagePicker, TranslationsEditor } from "@/components/admin/bits";
+import { useT } from "@/lib/client/lang";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { Sheet } from "@/components/ui/Sheet";
 import { Badge, EmptyState, Skeleton, Switch } from "@/components/ui/misc";
 
-type Cat = { id: number; name: string; image: ImageAsset | null; isActive: boolean; isDemo: boolean; products: number };
+type Cat = {
+  id: number;
+  name: string;
+  image: ImageAsset | null;
+  isActive: boolean;
+  isDemo: boolean;
+  products: number;
+  i18n?: I18nValue<"name"> | null;
+};
 
 export default function CategoriesPage() {
   const { data, mutate } = useSWR<{ categories: Cat[] }>("/api/admin/categories", fetcher);
   const [edit, setEdit] = useState<Partial<Cat> | null>(null);
   const [saving, setSaving] = useState(false);
   const list = data?.categories ?? [];
+  const { t } = useT();
+  const ct = t.admin.categories;
 
   const refresh = async () => {
     await mutate();
@@ -45,16 +56,16 @@ export default function CategoriesPage() {
 
   const save = async () => {
     if (!edit?.name?.trim()) {
-      toast.error("Kategoriya nomini kiriting");
+      toast.error(ct.errName);
       return;
     }
     setSaving(true);
     try {
-      const body = { name: edit.name.trim(), image: edit.image ?? null, isActive: edit.isActive ?? true };
+      const body = { name: edit.name.trim(), image: edit.image ?? null, isActive: edit.isActive ?? true, i18n: edit.i18n ?? {} };
       if (edit.id) await api(`/api/admin/categories/${edit.id}`, { method: "PUT", body });
       else await api("/api/admin/categories", { body });
       haptic.success();
-      toast.success("Saqlandi");
+      toast.success(t.common.saved);
       setEdit(null);
       refresh();
     } catch (err) {
@@ -66,10 +77,10 @@ export default function CategoriesPage() {
 
   const remove = async () => {
     if (!edit?.id) return;
-    if (!(await confirmDialog(`«${edit.name}» kategoriyasi oʻchirilsinmi? Undagi mahsulotlar «Kategoriyasiz» boʻlib qoladi.`))) return;
+    if (!(await confirmDialog(ct.deleteConfirm(edit.name ?? "")))) return;
     try {
       await api(`/api/admin/categories/${edit.id}`, { method: "DELETE" });
-      toast.show("Kategoriya oʻchirildi");
+      toast.show(ct.deleted);
       setEdit(null);
       refresh();
     } catch (err) {
@@ -80,11 +91,11 @@ export default function CategoriesPage() {
   return (
     <main className="page">
       <AdminHeader
-        title="Kategoriyalar"
-        subtitle="Mahsulotlarni guruhlash (masalan: Koʻylaklar, Shimlar)"
+        title={ct.title}
+        subtitle={ct.subtitle}
         action={
           <Button icon={<Plus className="size-5" />} onClick={() => setEdit({ name: "", image: null, isActive: true })}>
-            Qoʻshish
+            {t.common.add}
           </Button>
         }
       />
@@ -105,17 +116,17 @@ export default function CategoriesPage() {
                 <div className="min-w-0">
                   <div className="truncate text-[15px] font-semibold">{c.name}</div>
                   <div className="flex items-center gap-1.5 text-[12.5px] text-muted">
-                    {c.products} ta mahsulot
-                    {!c.isActive && <Badge>Yashirin</Badge>}
-                    {c.isDemo && <Badge tone="warning">Namuna</Badge>}
+                    {ct.products(c.products)}
+                    {!c.isActive && <Badge>{t.common.hidden}</Badge>}
+                    {c.isDemo && <Badge tone="warning">{t.common.demo}</Badge>}
                   </div>
                 </div>
               </button>
               <div className="flex shrink-0 gap-1">
-                <button type="button" aria-label="Yuqoriga" disabled={i === 0} onClick={() => move(i, -1)} className="flex size-9 items-center justify-center rounded-full bg-card disabled:opacity-30">
+                <button type="button" aria-label={t.common.up} disabled={i === 0} onClick={() => move(i, -1)} className="flex size-9 items-center justify-center rounded-full bg-card disabled:opacity-30">
                   <ArrowUp className="size-4" />
                 </button>
-                <button type="button" aria-label="Pastga" disabled={i === list.length - 1} onClick={() => move(i, 1)} className="flex size-9 items-center justify-center rounded-full bg-card disabled:opacity-30">
+                <button type="button" aria-label={t.common.down} disabled={i === list.length - 1} onClick={() => move(i, 1)} className="flex size-9 items-center justify-center rounded-full bg-card disabled:opacity-30">
                   <ArrowDown className="size-4" />
                 </button>
               </div>
@@ -125,39 +136,45 @@ export default function CategoriesPage() {
       ) : (
         <EmptyState
           icon={<FolderOpen className="size-9" strokeWidth={1.5} />}
-          title="Kategoriyalar yoʻq"
-          text="Kategoriyalar mijozlarga kerakli mahsulotni tez topishga yordam beradi."
-          action={<Button onClick={() => setEdit({ name: "", image: null, isActive: true })}>Kategoriya qoʻshish</Button>}
+          title={ct.emptyTitle}
+          text={ct.emptyText}
+          action={<Button onClick={() => setEdit({ name: "", image: null, isActive: true })}>{ct.addCategory}</Button>}
         />
       )}
 
       <Sheet
         open={!!edit}
         onClose={() => setEdit(null)}
-        title={edit?.id ? "Kategoriyani tahrirlash" : "Yangi kategoriya"}
+        title={edit?.id ? ct.editTitle : ct.newTitle}
         footer={
           <div className="flex gap-2">
             {edit?.id && (
               <Button variant="danger" onClick={remove}>
-                Oʻchirish
+                {t.common.delete}
               </Button>
             )}
             <Button className="flex-1" size="lg" loading={saving} onClick={save}>
-              Saqlash
+              {t.common.save}
             </Button>
           </div>
         }
       >
         {edit && (
           <div className="space-y-4">
-            <Field label="Nomi">
-              <Input value={edit.name ?? ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Masalan: Koʻylaklar" />
+            <Field label={ct.name}>
+              <Input value={edit.name ?? ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder={ct.namePh} />
             </Field>
-            <Field label="Rasm (ixtiyoriy)" hint="Rasm boʻlmasa, kategoriyadagi birinchi mahsulot rasmi ishlatiladi">
+            <TranslationsEditor
+              key={edit.id ?? "new"}
+              value={edit.i18n ?? undefined}
+              onChange={(v) => setEdit({ ...edit, i18n: v })}
+              fields={[{ key: "name", label: ct.name, base: edit.name }]}
+            />
+            <Field label={ct.image} hint={ct.imageHint}>
               <ImagePicker value={edit.image ?? null} onChange={(v) => setEdit({ ...edit, image: v })} folder="categories" className="w-40" />
             </Field>
             <label className="flex h-14 items-center justify-between rounded-2xl bg-bg2 px-4">
-              <span className="text-[15px] font-medium">Doʻkonda koʻrinadi</span>
+              <span className="text-[15px] font-medium">{ct.visible}</span>
               <Switch checked={edit.isActive ?? true} onChange={(v) => setEdit({ ...edit, isActive: v })} />
             </label>
           </div>

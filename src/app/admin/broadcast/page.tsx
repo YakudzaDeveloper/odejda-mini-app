@@ -4,7 +4,7 @@ import useSWR from "swr";
 import { useEffect, useRef, useState } from "react";
 import { Megaphone, Send, Square } from "lucide-react";
 import type { ImageAsset } from "@/lib/types";
-import { formatDateTime } from "@/lib/shared";
+import { useT } from "@/lib/client/lang";
 import { api, errorMessage, fetcher } from "@/lib/client/api";
 import { toast } from "@/lib/client/store";
 import { confirmDialog, haptic } from "@/lib/client/tg";
@@ -32,6 +32,8 @@ export default function BroadcastPage() {
   const [busy, setBusy] = useState<"test" | "send" | null>(null);
   const [running, setRunning] = useState<Broadcast | null>(null);
   const stopRef = useRef(false);
+  const { t, dateTime: formatDateTime } = useT();
+  const bt = t.admin.broadcast;
 
   const runLoop = async (b: Broadcast) => {
     stopRef.current = false;
@@ -49,7 +51,7 @@ export default function BroadcastPage() {
     }
     if (cur.status === "done") {
       haptic.success();
-      toast.success(`Xabar ${cur.sent} ta mijozga yuborildi`);
+      toast.success(bt.doneToast(cur.sent));
     }
     mutate();
   };
@@ -64,12 +66,12 @@ export default function BroadcastPage() {
 
   return (
     <main className="page">
-      <AdminHeader title="Xabar yuborish" subtitle={data ? `Qabul qiluvchilar: ${data.recipients} ta mijoz` : undefined} />
+      <AdminHeader title={bt.title} subtitle={data ? bt.recipients(data.recipients) : undefined} />
 
       {running ? (
         <section className="mx-4 rounded-2xl bg-bg2 p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-bold">{running.status === "sending" ? "Yuborilmoqda..." : "Yakunlandi"}</h2>
+            <h2 className="text-[16px] font-bold">{running.status === "sending" ? bt.sending : bt.done}</h2>
             <span className="text-[14px] font-semibold tabular">
               {running.sent + running.failed} / {running.total}
             </span>
@@ -81,11 +83,11 @@ export default function BroadcastPage() {
             />
           </div>
           <div className="mt-2 text-[13px] text-muted">
-            Yetkazildi: {running.sent} · Yetkazilmadi: {running.failed}
+            {bt.progress(running.sent, running.failed)}
           </div>
           {running.status === "sending" ? (
             <>
-              <p className="mt-3 text-[13px] text-warning">Yuborish tugaguncha ilovani yopmang.</p>
+              <p className="mt-3 text-[13px] text-warning">{bt.dontClose}</p>
               <Button
                 variant="secondary"
                 className="mt-3"
@@ -97,12 +99,12 @@ export default function BroadcastPage() {
                   mutate();
                 }}
               >
-                Toʻxtatish
+                {bt.stop}
               </Button>
             </>
           ) : (
             <Button className="mt-4" variant="secondary" onClick={() => setRunning(null)}>
-              Yangi xabar
+              {bt.newMessage}
             </Button>
           )}
         </section>
@@ -110,26 +112,26 @@ export default function BroadcastPage() {
         <section className="space-y-4 px-4">
           {unfinished && (
             <div className="rounded-2xl bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] p-4 text-[14px]">
-              Oldingi xabar oxirigacha yuborilmagan ({unfinished.sent}/{unfinished.total}).
+              {bt.unfinished(unfinished.sent, unfinished.total)}
               <Button size="sm" className="mt-2" onClick={() => runLoop(unfinished)}>
-                Davom ettirish
+                {bt.resume}
               </Button>
             </div>
           )}
-          <Field label="Xabar matni" hint={`${text.length} / ${image ? 1024 : 4000}`}>
+          <Field label={bt.text} hint={`${text.length} / ${image ? 1024 : 4000}`}>
             <Textarea
               rows={6}
               value={text}
               maxLength={image ? 1024 : 4000}
               onChange={(e) => setText(e.target.value)}
-              placeholder={"Masalan:\n🔥 Qishki kolleksiya keldi!\nBarcha kurtkalarga 20% chegirma — faqat shu hafta."}
+              placeholder={bt.textPh}
             />
           </Field>
-          <Field label="Rasm (ixtiyoriy)">
-            <ImagePicker value={image} onChange={setImage} aspect="16/9" folder="broadcasts" label="Rasm qoʻshish" />
+          <Field label={bt.image}>
+            <ImagePicker value={image} onChange={setImage} aspect="16/9" folder="broadcasts" label={bt.addImage} />
           </Field>
           <label className="flex h-14 items-center justify-between rounded-2xl bg-bg2 px-4">
-            <span className="text-[15px] font-medium">«Doʻkonni ochish» tugmasi</span>
+            <span className="text-[15px] font-medium">{bt.withButton}</span>
             <Switch checked={withButton} onChange={setWithButton} />
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -142,7 +144,7 @@ export default function BroadcastPage() {
                 setBusy("test");
                 try {
                   await api("/api/admin/broadcasts/test", { body: payload() });
-                  toast.success("Sinov xabari sizga yuborildi — Telegram'ni tekshiring");
+                  toast.success(bt.testSent);
                 } catch (err) {
                   toast.error(errorMessage(err));
                 } finally {
@@ -150,7 +152,7 @@ export default function BroadcastPage() {
                 }
               }}
             >
-              Oʻzimga sinash
+              {bt.testToMe}
             </Button>
             <Button
               size="lg"
@@ -158,7 +160,7 @@ export default function BroadcastPage() {
               loading={busy === "send"}
               disabled={!text.trim() || !data?.recipients}
               onClick={async () => {
-                if (!(await confirmDialog(`Xabar ${data?.recipients ?? 0} ta mijozga yuborilsinmi?`))) return;
+                if (!(await confirmDialog(bt.confirmSend(data?.recipients ?? 0)))) return;
                 setBusy("send");
                 try {
                   const res = await api<{ broadcast: Broadcast }>("/api/admin/broadcasts", { body: payload() });
@@ -172,31 +174,29 @@ export default function BroadcastPage() {
                 }
               }}
             >
-              Yuborish
+              {bt.send}
             </Button>
           </div>
-          <p className="text-[12.5px] leading-snug text-faint">
-            Xabar botni ishga tushirgan va uni bloklamagan barcha mijozlarga boradi. Juda tez-tez yubormang — mijozlar botni bloklashi mumkin.
-          </p>
+          <p className="text-[12.5px] leading-snug text-faint">{bt.note}</p>
         </section>
       )}
 
       {!!data?.broadcasts.length && (
         <section className="mt-8 px-4">
-          <h2 className="mb-3 text-[17px] font-bold">Tarix</h2>
+          <h2 className="mb-3 text-[17px] font-bold">{bt.history}</h2>
           <div className="space-y-2">
             {data.broadcasts.map((b) => (
               <div key={b.id} className="rounded-2xl bg-bg2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[12.5px] text-muted">{formatDateTime(b.createdAt)}</span>
                   <Badge tone={b.status === "done" ? "success" : b.status === "sending" ? "warning" : "neutral"}>
-                    {b.status === "done" ? "Yuborildi" : b.status === "sending" ? "Tugallanmagan" : "Toʻxtatilgan"}
+                    {b.status === "done" ? bt.statusDone : b.status === "sending" ? bt.statusSending : bt.statusStopped}
                   </Badge>
                 </div>
                 <p className="mt-1.5 line-clamp-3 text-[14px] whitespace-pre-line">{b.text}</p>
                 <div className="mt-1.5 text-[12.5px] text-faint">
                   <Megaphone className="mr-1 inline size-3.5" />
-                  {b.sent} ta yetkazildi{b.failed ? ` · ${b.failed} ta yetkazilmadi` : ""}
+                  {bt.deliveredShort(b.sent, b.failed)}
                 </div>
               </div>
             ))}

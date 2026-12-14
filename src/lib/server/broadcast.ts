@@ -3,6 +3,8 @@ import { q, q1 } from "./db";
 import { appUrl } from "./env";
 import { TelegramError, escapeHtml, tg } from "./telegram";
 import type { ImageAsset } from "@/lib/types";
+import { type Lang, DEFAULT_LANG, detectLang, isLang } from "@/lib/i18n";
+import { srv } from "@/lib/i18n/server";
 
 export type BroadcastRow = {
   id: number;
@@ -43,9 +45,11 @@ function absolute(url: string): string {
 export async function sendBroadcastMessage(
   chatId: number,
   msg: { text: string; image: ImageAsset | null; withButton: boolean },
+  lang: Lang = DEFAULT_LANG,
 ): Promise<"ok" | "blocked" | "failed"> {
+  // Tugma matni — qabul qiluvchining tilida
   const reply_markup = msg.withButton
-    ? { inline_keyboard: [[{ text: "🛍 Doʻkonni ochish", web_app: { url: appUrl() } }]] }
+    ? { inline_keyboard: [[{ text: srv(lang).bot.c.toShop, web_app: { url: appUrl() } }]] }
     : undefined;
   const text = escapeHtml(msg.text);
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -88,8 +92,8 @@ export async function sendBroadcastMessage(
 export async function broadcastStep(id: number, batch = 25): Promise<BroadcastRow | null> {
   const b = await q1<BroadcastRow>("SELECT * FROM broadcasts WHERE id = $1", [id]);
   if (!b || b.status !== "sending") return b;
-  const users = await q<{ id: number }>(
-    `SELECT id FROM users WHERE ${RECIPIENTS_WHERE} AND id > $1 ORDER BY id LIMIT $2`,
+  const users = await q<{ id: number; lang: string | null; language_code: string | null }>(
+    `SELECT id, lang, language_code FROM users WHERE ${RECIPIENTS_WHERE} AND id > $1 ORDER BY id LIMIT $2`,
     [b.last_user_id, batch],
   );
   if (!users.length) {
@@ -102,7 +106,8 @@ export async function broadcastStep(id: number, batch = 25): Promise<BroadcastRo
   let failed = 0;
   const blocked: number[] = [];
   for (const u of users) {
-    const res = await sendBroadcastMessage(u.id, { text: b.text, image: b.image, withButton: b.with_button });
+    const lang = isLang(u.lang) ? u.lang : detectLang(u.language_code);
+    const res = await sendBroadcastMessage(u.id, { text: b.text, image: b.image, withButton: b.with_button }, lang);
     if (res === "ok") sent++;
     else {
       failed++;

@@ -1,12 +1,14 @@
 "use client";
 
-import { type ReactNode, use, useEffect, useRef } from "react";
+import { type ReactNode, use, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { useCart, useCatalog, useFavorites, useSession } from "@/lib/client/store";
 import { applyTheme, savedAccent } from "@/lib/client/theme";
 import { inTelegram, tg, versionAtLeast, waitForTelegramSdk } from "@/lib/client/tg";
 import { Toaster } from "@/components/ui/Toaster";
+import { LanguageSheet } from "@/components/shop/LanguageSheet";
+import { initLang, useLang } from "@/lib/client/lang";
 
 let bootPromise: Promise<void> | null = null;
 
@@ -16,6 +18,7 @@ function getBootPromise(): Promise<void> {
 }
 
 function boot() {
+  initLang();
   applyTheme(useCatalog.getState().catalog?.settings.accent ?? savedAccent());
   const w = tg();
   if (w && inTelegram()) {
@@ -125,6 +128,23 @@ function StartParam() {
   return null;
 }
 
+/** Birinchi ochilishda til tanlash oynasi (tanlov serverda saqlangan bo'lsa — chiqmaydi) */
+function LanguageGate() {
+  const chosen = useLang((s) => s.chosen);
+  const sessionStatus = useSession((s) => s.status);
+  const pathname = usePathname();
+  // Sessiya yuklanguncha kutamiz: til boshqa qurilmada tanlangan bo'lsa, oyna chiqmaydi
+  const waiting = sessionStatus === "idle" || sessionStatus === "loading";
+  const eligible = !chosen && pathname !== "/setup" && !waiting;
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!eligible) return;
+    const id = setTimeout(() => setShown(true), 300);
+    return () => clearTimeout(id);
+  }, [eligible]);
+  return <LanguageSheet open={eligible && shown} first onClose={() => setShown(false)} />;
+}
+
 function useRevalidateOnFocus() {
   useEffect(() => {
     let last = Date.now();
@@ -172,6 +192,7 @@ export function AppRoot({ children }: { children: ReactNode }) {
       {children}
       <NavController />
       <StartParam />
+      <LanguageGate />
       <Toaster />
     </>
   );

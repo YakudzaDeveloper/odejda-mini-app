@@ -9,6 +9,7 @@ import { confirmDialog, copyText, haptic, shareLink } from "@/lib/client/tg";
 import { AdminHeader } from "@/components/admin/bits";
 import { Button } from "@/components/ui/Button";
 import { Avatar, Badge, PageSpinner } from "@/components/ui/misc";
+import { Rich, useT } from "@/lib/client/lang";
 
 type Admin = { id: number; role: "owner" | "admin"; name: string; username: string | null; photoUrl: string | null; isMe: boolean; fromEnv: boolean };
 
@@ -17,35 +18,37 @@ export default function AdminsPage() {
   const [invite, setInvite] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { t } = useT();
+  const at = t.admin.admins;
   if (!data) return <PageSpinner />;
   const owner = data.myRole === "owner";
 
   return (
     <main className="page">
-      <AdminHeader title="Adminlar" subtitle="Buyurtmalarni boshqaradigan xodimlar" />
+      <AdminHeader title={at.title} subtitle={at.subtitle} />
       <div className="mx-4 overflow-hidden rounded-2xl bg-bg2">
         {data.admins.map((a) => (
           <div key={a.id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
             <Avatar src={a.photoUrl} name={a.name} size={42} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 truncate text-[15px] font-medium">
-                {a.name} {a.isMe && <span className="text-muted">(siz)</span>}
+                {a.name} {a.isMe && <span className="text-muted">{at.you}</span>}
               </div>
               <div className="text-[12.5px] text-muted">{a.username ? `@${a.username}` : `ID ${a.id}`}</div>
             </div>
             {a.role === "owner" ? (
               <Badge tone="accent">
-                <Crown className="size-3" /> Egasi
+                <Crown className="size-3" /> {at.owner}
               </Badge>
             ) : (
-              <Badge>Admin</Badge>
+              <Badge>{at.admin}</Badge>
             )}
             {owner && a.role !== "owner" && (
               <button
                 type="button"
-                aria-label="Olib tashlash"
+                aria-label={t.common.remove}
                 onClick={async () => {
-                  if (!(await confirmDialog(`${a.name} adminlikdan olib tashlansinmi?`))) return;
+                  if (!(await confirmDialog(at.removeConfirm(a.name)))) return;
                   await api(`/api/admin/admins/${a.id}`, { method: "DELETE" }).catch((e) => toast.error(errorMessage(e)));
                   mutate();
                 }}
@@ -63,8 +66,7 @@ export default function AdminsPage() {
           {invite ? (
             <div className="space-y-3 rounded-2xl bg-bg2 p-4 animate-fade-in">
               <p className="text-[14px] leading-snug">
-                Bu havolani menejeringizga yuboring. U havolani bosib, botda <b>Start</b> ni bossa — admin boʻladi. Havola <b>24 soat</b> va{" "}
-                <b>bir marta</b> ishlaydi.
+                <Rich text={at.inviteText} />
               </p>
               <div className="rounded-xl bg-card p-3 font-mono text-[12.5px] break-all">{invite}</div>
               <div className="grid grid-cols-2 gap-2">
@@ -79,10 +81,10 @@ export default function AdminsPage() {
                     }
                   }}
                 >
-                  {copied ? "Olindi" : "Nusxa olish"}
+                  {copied ? t.common.copied : at.copyLink}
                 </Button>
-                <Button icon={<Send className="size-4" />} onClick={() => shareLink(invite, "Doʻkon admin paneliga taklif")}>
-                  Yuborish
+                <Button icon={<Send className="size-4" />} onClick={() => shareLink(invite, at.inviteShare)}>
+                  {at.send}
                 </Button>
               </div>
             </div>
@@ -104,15 +106,13 @@ export default function AdminsPage() {
                 }
               }}
             >
-              Admin qoʻshish
+              {at.addAdmin}
             </Button>
           )}
-          <p className="text-[12.5px] leading-snug text-faint">
-            Adminlar buyurtmalar, mahsulotlar va sozlamalarni boshqara oladi. Faqat doʻkon egasi yangi admin qoʻsha oladi va botni qayta sozlay oladi.
-          </p>
+          <p className="text-[12.5px] leading-snug text-faint">{at.note}</p>
         </section>
       ) : (
-        <p className="mt-4 px-5 text-[13px] text-muted">Yangi admin qoʻshish uchun doʻkon egasiga murojaat qiling.</p>
+        <p className="mt-4 px-5 text-[13px] text-muted">{at.onlyOwner}</p>
       )}
     </main>
   );

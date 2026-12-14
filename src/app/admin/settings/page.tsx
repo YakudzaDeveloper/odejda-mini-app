@@ -10,7 +10,8 @@ import { toast, useCatalog, useSession } from "@/lib/client/store";
 import { applyTheme } from "@/lib/client/theme";
 import { copyText, haptic, openExternal } from "@/lib/client/tg";
 import { MainButton } from "@/components/telegram/MainButton";
-import { AdminHeader, ImagePicker } from "@/components/admin/bits";
+import { AdminHeader, ImagePicker, TranslationsEditor } from "@/components/admin/bits";
+import { useT } from "@/lib/client/lang";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, MoneyInput, Select, Textarea } from "@/components/ui/Field";
 import { PageSpinner, Switch } from "@/components/ui/misc";
@@ -46,6 +47,8 @@ export default function SettingsPage() {
   const role = useSession((s) => s.session?.role);
   const [s, setS] = useState<Settings | null>(null);
   const [saving, setSaving] = useState(false);
+  const { t } = useT();
+  const st = t.admin.settings;
 
   useEffect(() => {
     if (data && !s) setS(data.settings);
@@ -72,7 +75,7 @@ export default function SettingsPage() {
       await mutate(res, { revalidate: false });
       setS(res.settings);
       haptic.success();
-      toast.success("Sozlamalar saqlandi");
+      toast.success(st.saved);
       useCatalog.getState().markDirty();
       useCatalog.getState().load({ fresh: true });
     } catch (err) {
@@ -84,31 +87,31 @@ export default function SettingsPage() {
 
   return (
     <main className="page space-y-8 pb-10">
-      <AdminHeader title="Sozlamalar" />
+      <AdminHeader title={st.title} />
 
-      <Section id="store" title="Doʻkon">
-        <Field label="Doʻkon nomi">
+      <Section id="store" title={st.store}>
+        <Field label={st.storeName}>
           <Input value={s.storeName} onChange={(e) => set("storeName", e.target.value)} />
         </Field>
-        <Field label="Qisqa shior">
-          <Input value={s.tagline} onChange={(e) => set("tagline", e.target.value)} placeholder="Zamonaviy kiyimlar doʻkoni" />
+        <Field label={st.tagline}>
+          <Input value={s.tagline} onChange={(e) => set("tagline", e.target.value)} placeholder={t.defaults.tagline} />
         </Field>
-        <Field label="Logotip" hint="Kvadrat rasm. Bosh sahifada va botning salomlashish xabarida koʻrinadi">
+        <Field label={st.logo} hint={st.logoHint}>
           <ImagePicker value={s.logo} onChange={(v) => set("logo", v)} folder="logo" className="w-32" label="Logo" />
         </Field>
-        <Field label="Doʻkon haqida">
-          <Textarea rows={3} value={s.about} onChange={(e) => set("about", e.target.value)} placeholder="Qisqacha: nima sotasiz, nimasi bilan alohida..." />
+        <Field label={st.about}>
+          <Textarea rows={3} value={s.about} onChange={(e) => set("about", e.target.value)} placeholder={st.aboutPh} />
         </Field>
       </Section>
 
-      <Section id="payment" title="Toʻlov (kartaga oʻtkazma)">
+      <Section id="payment" title={st.payment}>
         {s.cards.map((c, i) => (
           <div key={i} className="space-y-2.5 rounded-2xl bg-bg2 p-3">
             <div className="flex items-center justify-between px-1">
               <span className="flex items-center gap-2 text-[14px] font-semibold">
-                <CreditCard className="size-4" /> {i + 1}-karta
+                <CreditCard className="size-4" /> {st.cardN(i + 1)}
               </span>
-              <button type="button" aria-label="Kartani oʻchirish" onClick={() => set("cards", s.cards.filter((_, k) => k !== i))} className="text-danger">
+              <button type="button" aria-label={st.deleteCard} onClick={() => set("cards", s.cards.filter((_, k) => k !== i))} className="text-danger">
                 <Trash2 className="size-[18px]" />
               </button>
             </div>
@@ -124,7 +127,7 @@ export default function SettingsPage() {
               className="bg-card font-mono tracking-wide"
             />
             <Input
-              placeholder="Karta egasi (masalan: ALIYEV ALI)"
+              placeholder={st.holderPh}
               value={c.holder}
               onChange={(e) => {
                 const cards = [...s.cards];
@@ -153,83 +156,77 @@ export default function SettingsPage() {
         ))}
         {s.cards.length < 3 && (
           <Button variant="secondary" block icon={<Plus className="size-[18px]" />} onClick={() => set("cards", [...s.cards, { number: "", holder: "", bank: "Uzcard" }])}>
-            Karta qoʻshish
+            {st.addCard}
           </Button>
         )}
-        <Field label="Toʻlov boʻyicha izoh (ixtiyoriy)">
-          <Textarea rows={2} value={s.paymentNote} onChange={(e) => set("paymentNote", e.target.value)} placeholder="Masalan: Izohga buyurtma raqamini yozing" />
+        <Field label={st.paymentNote}>
+          <Textarea rows={2} value={s.paymentNote} onChange={(e) => set("paymentNote", e.target.value)} placeholder={st.paymentNotePh} />
         </Field>
-        <Field label="Toʻlov muddati" hint="Shu vaqt ichida toʻlanmagan buyurtma avtomatik bekor qilinadi (kuniga bir marta tekshiriladi)">
+        <Field label={st.timeout} hint={st.timeoutHint}>
           <Select
             value={String(s.paymentTimeoutHours)}
             onChange={(v) => set("paymentTimeoutHours", Number(v))}
-            options={[
-              { value: "12", label: "12 soat" },
-              { value: "24", label: "24 soat" },
-              { value: "48", label: "2 kun" },
-              { value: "72", label: "3 kun" },
-              { value: "0", label: "Avtomatik bekor qilinmasin" },
-            ]}
+            options={["12", "24", "48", "72", "0"].map((v) => ({ value: v, label: st.timeoutOptions[v] }))}
           />
         </Field>
       </Section>
 
-      <Section id="delivery" title="Yetkazib berish">
-        <Toggle label="Kuryer orqali yetkazish" checked={s.courierEnabled} onChange={(v) => set("courierEnabled", v)} />
+      <Section id="delivery" title={st.delivery}>
+        <Toggle label={st.courier} checked={s.courierEnabled} onChange={(v) => set("courierEnabled", v)} />
         {s.courierEnabled && (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Yetkazish narxi">
+              <Field label={st.fee}>
                 <MoneyInput value={s.deliveryFee} onChange={(v) => set("deliveryFee", v ?? 0)} />
               </Field>
-              <Field label="Bepul yetkazish (dan)" hint="0 = oʻchiq">
+              <Field label={st.freeFrom} hint={st.freeFromHint}>
                 <MoneyInput value={s.freeDeliveryFrom} onChange={(v) => set("freeDeliveryFrom", v ?? 0)} />
               </Field>
             </div>
-            <Field label="Yetkazish haqida izoh">
-              <Input value={s.deliveryNote} onChange={(e) => set("deliveryNote", e.target.value)} placeholder="Shahar boʻylab 1–2 kun ichida" />
+            <Field label={st.deliveryNote}>
+              <Input value={s.deliveryNote} onChange={(e) => set("deliveryNote", e.target.value)} placeholder={t.defaults.deliveryNote} />
             </Field>
           </>
         )}
-        <Toggle label="Doʻkondan olib ketish" checked={s.pickupEnabled} onChange={(v) => set("pickupEnabled", v)} />
+        <Toggle label={st.pickup} checked={s.pickupEnabled} onChange={(v) => set("pickupEnabled", v)} />
         {s.pickupEnabled && (
           <>
-            <Field label="Olib ketish manzili" hint="Boʻsh boʻlsa, doʻkon manzili koʻrsatiladi">
+            <Field label={st.pickupAddress} hint={st.pickupAddressHint}>
               <Input value={s.pickupAddress} onChange={(e) => set("pickupAddress", e.target.value)} />
             </Field>
-            <Field label="Olib ketish izohi">
-              <Input value={s.pickupNote} onChange={(e) => set("pickupNote", e.target.value)} placeholder="Masalan: 2-qavat, 15-doʻkon" />
+            <Field label={st.pickupNote}>
+              <Input value={s.pickupNote} onChange={(e) => set("pickupNote", e.target.value)} placeholder={st.pickupNotePh} />
             </Field>
           </>
         )}
-        <Field label="Minimal buyurtma summasi" hint="0 = cheklovsiz">
+        <Field label={st.minOrder} hint={st.minOrderHint}>
           <MoneyInput value={s.minOrder} onChange={(v) => set("minOrder", v ?? 0)} />
         </Field>
       </Section>
 
-      <Section id="contacts" title="Aloqa">
-        <Field label="Telefon">
+      <Section id="contacts" title={st.contacts}>
+        <Field label={st.phone}>
           <Input type="tel" value={s.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+998 90 123 45 67" />
         </Field>
-        <Field label="Telegram (savollar uchun)" hint="Username, masalan: odejda_admin">
+        <Field label={st.telegram} hint={st.telegramHint}>
           <Input value={s.supportUsername} onChange={(e) => set("supportUsername", e.target.value.replace(/^@/, ""))} placeholder="username" />
         </Field>
-        <Field label="Instagram">
+        <Field label={st.instagram}>
           <Input value={s.instagram} onChange={(e) => set("instagram", e.target.value)} placeholder="@odejda.uz" />
         </Field>
-        <Field label="Manzil">
-          <Input value={s.address} onChange={(e) => set("address", e.target.value)} placeholder="Toshkent, Chilonzor tumani, ..." />
+        <Field label={st.address}>
+          <Input value={s.address} onChange={(e) => set("address", e.target.value)} placeholder={st.addressPh} />
         </Field>
-        <Field label="Xarita havolasi" hint="Google yoki Yandex xaritadan «Ulashish» havolasini qoʻying">
+        <Field label={st.mapLink} hint={st.mapHint}>
           <Input value={s.mapUrl} onChange={(e) => set("mapUrl", e.target.value.trim())} placeholder="https://maps.app.goo.gl/..." />
         </Field>
-        <Field label="Ish vaqti">
-          <Input value={s.workingHours} onChange={(e) => set("workingHours", e.target.value)} placeholder="Har kuni 10:00 – 21:00" />
+        <Field label={st.hours}>
+          <Input value={s.workingHours} onChange={(e) => set("workingHours", e.target.value)} placeholder={st.hoursPh} />
         </Field>
       </Section>
 
-      <Section id="design" title="Dizayn">
-        <p className="-mt-1 text-[13.5px] text-muted">Tugmalar va urgʻu rangi. Yorugʻ/tungi rejim mijozning Telegram mavzusiga qarab avtomatik oʻzgaradi.</p>
+      <Section id="design" title={st.design}>
+        <p className="-mt-1 text-[13.5px] text-muted">{st.designHint}</p>
         <div className="grid grid-cols-4 gap-2">
           {ACCENT_PRESETS.map((a) => (
             <button
@@ -248,12 +245,12 @@ export default function SettingsPage() {
               >
                 {s.accent === a.id && <Check className="size-5 text-white mix-blend-difference" />}
               </span>
-              <span className="text-[11.5px] font-medium">{a.name}</span>
+              <span className="text-[11.5px] font-medium">{st.accents[a.id] ?? a.name}</span>
             </button>
           ))}
         </div>
         <label className="flex h-14 items-center justify-between rounded-2xl bg-bg2 px-4">
-          <span className="text-[15px] font-medium">Oʻz rangim</span>
+          <span className="text-[15px] font-medium">{st.ownColor}</span>
           <input
             type="color"
             value={/^#/.test(s.accent) ? s.accent : "#111111"}
@@ -266,16 +263,35 @@ export default function SettingsPage() {
         </label>
       </Section>
 
-      <Section id="sizes" title="Oʻlchamlar jadvali">
+      <Section id="sizes" title={st.sizes}>
         <Textarea rows={6} value={s.sizeGuide} onChange={(e) => set("sizeGuide", e.target.value)} />
-        <Field label="«Kam qoldi» ogohlantirishi" hint="Qoldiq shu sondan kam boʻlsa, mijozga «Faqat N ta qoldi» deb koʻrsatiladi">
+        <Field label={st.lowStock} hint={st.lowStockHint}>
           <Input inputMode="numeric" value={s.lowStockThreshold} onChange={(e) => set("lowStockThreshold", Math.min(100, Number(e.target.value.replace(/\D/g, "")) || 0))} />
         </Field>
       </Section>
 
+      <div id="translations" className="scroll-mt-4 px-4">
+        <TranslationsEditor
+          title={st.translations}
+          hint={st.translationsHint}
+          value={s.i18n}
+          onChange={(v) => set("i18n", v)}
+          fields={[
+            { key: "tagline", label: st.tagline, base: s.tagline || t.defaults.tagline },
+            { key: "about", label: st.about, base: s.about, multiline: true },
+            { key: "deliveryNote", label: st.deliveryNote, base: s.deliveryNote },
+            { key: "pickupNote", label: st.pickupNote, base: s.pickupNote },
+            { key: "paymentNote", label: st.paymentNote, base: s.paymentNote, multiline: true },
+            { key: "address", label: st.address, base: s.address },
+            { key: "workingHours", label: st.hours, base: s.workingHours },
+            { key: "sizeGuide", label: st.sizes, base: s.sizeGuide, multiline: true },
+          ]}
+        />
+      </div>
+
       <BotSection isOwner={role === "owner"} />
 
-      {dirty && <MainButton text="Saqlash" onClick={save} loading={saving} />}
+      {dirty && <MainButton text={t.common.save} onClick={save} loading={saving} />}
     </main>
   );
 }
@@ -285,12 +301,14 @@ function BotSection({ isOwner }: { isOwner: boolean }) {
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState("");
   const [copied, setCopied] = useState(false);
+  const { t } = useT();
+  const b = t.admin.settings.bot;
 
   const resetup = async (newToken?: string) => {
     setBusy(true);
     try {
       const res = await api<{ changed: boolean }>("/api/admin/bot", { body: newToken ? { token: newToken } : {} });
-      toast.success(res.changed ? "Yangi bot ulandi" : "Bot qayta sozlandi");
+      toast.success(res.changed ? b.newConnected : b.reconfigured);
       setToken("");
       mutate();
       useCatalog.getState().load({ fresh: true });
@@ -302,7 +320,7 @@ function BotSection({ isOwner }: { isOwner: boolean }) {
   };
 
   return (
-    <Section id="bot" title="Telegram bot">
+    <Section id="bot" title={b.title}>
       {isLoading || !data ? (
         <PageSpinner />
       ) : (
@@ -313,7 +331,7 @@ function BotSection({ isOwner }: { isOwner: boolean }) {
                 <Bot className="size-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-semibold">{data.bot?.name ?? "Bot ulanmagan"}</div>
+                <div className="truncate text-[15px] font-semibold">{data.bot?.name ?? b.notConnected}</div>
                 {data.bot && (
                   <button type="button" onClick={() => openExternal(`https://t.me/${data.bot!.username}`)} className="text-[13px] text-muted">
                     @{data.bot.username}
@@ -322,27 +340,26 @@ function BotSection({ isOwner }: { isOwner: boolean }) {
               </div>
               {data.webhook?.ok ? (
                 <span className="flex items-center gap-1 text-[13px] font-semibold text-success">
-                  <CircleCheck className="size-4" /> Ishlayapti
+                  <CircleCheck className="size-4" /> {b.working}
                 </span>
               ) : (
                 <span className="flex items-center gap-1 text-[13px] font-semibold text-danger">
-                  <CircleAlert className="size-4" /> Xato
+                  <CircleAlert className="size-4" /> {b.error}
                 </span>
               )}
             </div>
             {data.webhook?.lastError && (
-              <p className="mt-3 rounded-xl bg-card p-3 text-[12.5px] text-danger">Oxirgi xato: {data.webhook.lastError}</p>
+              <p className="mt-3 rounded-xl bg-card p-3 text-[12.5px] text-danger">{b.lastError(data.webhook.lastError)}</p>
             )}
           </div>
 
           {data.bot && !data.bot.hasMainWebApp && (
             <div className="space-y-2.5 rounded-2xl bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] p-4 text-[14px] leading-snug">
-              <b>BotFather'da Mini App'ni yoqing</b> — shunda bot profilida «Open» tugmasi paydo boʻladi va mahsulot havolalari toʻgʻridan-toʻgʻri
-              ilovani ochadi:
+              <b>{b.miniAppTitle}</b> {b.miniAppText}
               <ol className="list-decimal space-y-1 pl-5 text-[13.5px]">
                 <li>@BotFather → /mybots → @{data.bot.username}</li>
                 <li>Bot Settings → Configure Mini App → Enable Mini App</li>
-                <li>Quyidagi manzilni yuboring:</li>
+                <li>{b.sendUrl}</li>
               </ol>
               <div className="flex items-center gap-2 rounded-xl bg-card p-2.5 pl-3">
                 <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{data.appUrl}</span>
@@ -358,11 +375,11 @@ function BotSection({ isOwner }: { isOwner: boolean }) {
                   className="flex h-8 items-center gap-1 rounded-lg bg-bg2 px-2.5 text-[12.5px] font-semibold"
                 >
                   {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copied ? "Olindi" : "Nusxa"}
+                  {copied ? t.common.copied : t.common.copy}
                 </button>
               </div>
               <Button size="sm" variant="secondary" onClick={() => openExternal("https://t.me/BotFather")}>
-                BotFather'ni ochish
+                {b.openBotFather}
               </Button>
             </div>
           )}
@@ -370,16 +387,14 @@ function BotSection({ isOwner }: { isOwner: boolean }) {
           {isOwner && (
             <>
               <Button block variant="secondary" loading={busy && !token} icon={<RefreshCw className="size-[18px]" />} onClick={() => resetup()}>
-                Botni qayta sozlash
+                {b.resetup}
               </Button>
               <details className="rounded-2xl bg-bg2 p-4">
-                <summary className="cursor-pointer text-[14px] font-semibold">Bot tokenini almashtirish</summary>
-                <p className="mt-2 text-[13px] text-muted">
-                  Agar BotFather'da tokenni yangilagan boʻlsangiz (/revoke) yoki boshqa botga oʻtmoqchi boʻlsangiz, yangi tokenni kiriting.
-                </p>
+                <summary className="cursor-pointer text-[14px] font-semibold">{b.changeToken}</summary>
+                <p className="mt-2 text-[13px] text-muted">{b.changeTokenText}</p>
                 <Input className="mt-3 bg-card font-mono text-[14px]" value={token} onChange={(e) => setToken(e.target.value.trim())} placeholder="123456789:AA..." />
                 <Button className="mt-2" block loading={busy && !!token} disabled={token.length < 30} onClick={() => resetup(token)}>
-                  Yangi tokenni ulash
+                  {b.connectNew}
                 </Button>
               </details>
             </>

@@ -1,14 +1,18 @@
 "use client";
 
 import { getInitData } from "./tg";
+import { currentLang, getT } from "./lang";
 
 export class ApiClientError extends Error {
   status: number;
   code: string;
-  constructor(status: number, code: string, message: string) {
+  /** Server xato kaliti (masalan "promoExpired") — tildan qat'i nazar aniqlash uchun */
+  key: string | null;
+  constructor(status: number, code: string, message: string, key: string | null = null) {
     super(message);
     this.status = status;
     this.code = code;
+    this.key = key;
   }
 }
 
@@ -20,7 +24,7 @@ type Options = {
 };
 
 export async function api<T = unknown>(path: string, opts: Options = {}): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { "x-lang": currentLang() };
   const initData = getInitData();
   if (initData) headers.authorization = `tma ${initData}`;
   let body: BodyInit | undefined;
@@ -39,16 +43,17 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
       cache: "no-store",
     });
   } catch {
-    throw new ApiClientError(0, "NETWORK", "Internet aloqasini tekshiring va qayta urinib koʻring.");
+    throw new ApiClientError(0, "NETWORK", getT().t.common.network);
   }
   const data = (await res.json().catch(() => null)) as
-    | (T & { error?: { code: string; message: string } })
+    | (T & { error?: { code: string; key?: string; message: string } })
     | null;
   if (!res.ok) {
     throw new ApiClientError(
       res.status,
       data?.error?.code ?? "ERROR",
-      data?.error?.message ?? "Xatolik yuz berdi. Qayta urinib koʻring.",
+      data?.error?.message ?? getT().t.common.error,
+      data?.error?.key ?? null,
     );
   }
   return data as T;
@@ -59,5 +64,5 @@ export const fetcher = <T>(path: string) => api<T>(path);
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiClientError) return err.message;
   if (err instanceof Error) return err.message;
-  return "Xatolik yuz berdi.";
+  return getT().t.common.error;
 }

@@ -8,15 +8,17 @@ import { discountPercent, isSoldOut } from "@/lib/shared";
 import { useFavorites } from "@/lib/client/store";
 import { Img } from "@/components/ui/Img";
 import { Price, Skeleton } from "@/components/ui/misc";
+import { useT } from "@/lib/client/lang";
 
 export function FavButton({ productId, className = "" }: { productId: number; className?: string }) {
   const fav = useFavorites((s) => s.ids.includes(productId));
   const toggle = useFavorites((s) => s.toggle);
   const [burst, setBurst] = useState(0);
+  const { t } = useT();
   return (
     <button
       type="button"
-      aria-label={fav ? "Sevimlilardan olib tashlash" : "Sevimlilarga qoʻshish"}
+      aria-label={fav ? t.product.favRemove : t.product.favAdd}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -36,17 +38,18 @@ export function FavButton({ productId, className = "" }: { productId: number; cl
 
 export function ProductBadges({ product }: { product: Product }) {
   const off = discountPercent(product.price, product.oldPrice);
+  const { t } = useT();
   return (
     <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
       {off > 0 && <span className="rounded-lg bg-sale px-1.5 py-[3px] text-[11px] leading-none font-bold text-white">−{off}%</span>}
       {product.tags.includes("new") && (
-        <span className="rounded-lg bg-white/90 px-1.5 py-[3px] text-[11px] leading-none font-bold text-[#111]">Yangi</span>
+        <span className="rounded-lg bg-white/90 px-1.5 py-[3px] text-[11px] leading-none font-bold text-[#111]">{t.common.isNew}</span>
       )}
       {product.tags.includes("hit") && (
-        <span className="rounded-lg bg-[#111]/85 px-1.5 py-[3px] text-[11px] leading-none font-bold text-white">Xit</span>
+        <span className="rounded-lg bg-[#111]/85 px-1.5 py-[3px] text-[11px] leading-none font-bold text-white">{t.common.hit}</span>
       )}
       {product.isDemo && (
-        <span className="rounded-lg bg-[#f5a524] px-1.5 py-[3px] text-[11px] leading-none font-bold text-[#111]">Namuna</span>
+        <span className="rounded-lg bg-[#f5a524] px-1.5 py-[3px] text-[11px] leading-none font-bold text-[#111]">{t.common.demo}</span>
       )}
     </div>
   );
@@ -54,23 +57,24 @@ export function ProductBadges({ product }: { product: Product }) {
 
 export function ProductCard({ product, priority, className = "" }: { product: Product; priority?: boolean; className?: string }) {
   const soldOut = isSoldOut(product);
+  const { t, title, color } = useT();
   return (
     <Link href={`/product/${product.id}`} className={`group block pressable ${className}`}>
       <div className="relative">
-        <Img image={product.images[0]} thumb alt={product.title} priority={priority} className={soldOut ? "opacity-60" : ""} />
+        <Img image={product.images[0]} thumb alt={title(product)} priority={priority} className={soldOut ? "opacity-60" : ""} />
         <ProductBadges product={product} />
         <FavButton productId={product.id} className="absolute top-2 right-2" />
         {soldOut && (
           <span className="absolute inset-x-2 bottom-2 rounded-xl bg-black/65 py-1.5 text-center text-[12px] font-semibold text-white backdrop-blur">
-            Tugagan
+            {t.common.soldOut}
           </span>
         )}
       </div>
       <div className="mt-2 px-0.5">
         <Price value={product.price} old={product.oldPrice} size="sm" />
         <h3 className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-muted">
-          {product.title}
-          {product.colorName ? `, ${product.colorName.toLowerCase()}` : ""}
+          {title(product)}
+          {product.colorName ? `, ${color(product.colorName).toLowerCase()}` : ""}
         </h3>
         {product.ratingCount > 0 && (
           <div className="mt-1 flex items-center gap-1 text-[12px] text-muted">

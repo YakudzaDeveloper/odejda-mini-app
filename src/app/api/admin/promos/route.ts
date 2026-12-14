@@ -39,11 +39,11 @@ export const GET = api(async (req) => {
 export const POST = api(async (req) => {
   await requireAdmin(req);
   const parsed = PromoSchema.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad(parsed.error.issues[0]?.message ?? "Maʼlumotlar notoʻgʻri.");
+  if (!parsed.success) throw errors.fromZod(parsed.error);
   const p = parsed.data;
-  if (p.kind === "percent" && p.value > 100) throw errors.bad("Foiz 100 dan oshmasligi kerak.");
+  if (p.kind === "percent" && p.value > 100) throw errors.bad("percentMax");
   const exists = await q1("SELECT 1 FROM promo_codes WHERE code = $1", [p.code.toUpperCase()]);
-  if (exists) throw errors.bad("Bunday promokod allaqachon mavjud.");
+  if (exists) throw errors.bad("promoExists");
   await q(
     `INSERT INTO promo_codes (code, kind, value, min_total, max_uses, per_user_limit, expires_at, is_active)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,

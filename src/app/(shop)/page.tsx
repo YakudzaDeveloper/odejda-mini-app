@@ -12,6 +12,7 @@ import { ProductGrid, ProductGridSkeleton, ProductRail } from "@/components/shop
 import { Button } from "@/components/ui/Button";
 import { EmptyState, SectionTitle, SeeAll, Skeleton } from "@/components/ui/misc";
 import { Img } from "@/components/ui/Img";
+import { Rich, useT } from "@/lib/client/lang";
 
 export default function HomePage() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function HomePage() {
   const { catalog, products, categories } = useCatalogView();
   const admin = useIsAdmin();
   const settings = catalog?.settings;
+  const { t, st } = useT();
 
   const sections = useMemo(() => {
     const available = products.filter((p) => !isSoldOut(p));
@@ -58,7 +60,7 @@ export default function HomePage() {
           ) : (
             <>
               <h1 className="truncate text-[21px] leading-tight font-extrabold tracking-[-0.02em]">{settings?.storeName}</h1>
-              {settings?.tagline && <p className="truncate text-[13px] text-muted">{settings.tagline}</p>}
+              {settings?.tagline && <p className="truncate text-[13px] text-muted">{st(settings, "tagline")}</p>}
             </>
           )}
         </div>
@@ -70,7 +72,7 @@ export default function HomePage() {
           className="pressable flex h-11 items-center gap-2.5 rounded-2xl bg-bg2 px-4 text-[15px] text-faint"
         >
           <Search className="size-[18px]" />
-          Mahsulot qidirish
+          {t.home.search}
         </Link>
       </div>
 
@@ -79,16 +81,15 @@ export default function HomePage() {
           <div className="flex items-start gap-3">
             <Sparkles className="mt-0.5 size-5 shrink-0 text-[#d48806]" />
             <div className="text-[14px] leading-snug">
-              <b>Namuna rejimi.</b> Siz {demoCount} ta namuna mahsulotni koʻryapsiz — ular <b>faqat adminlarga</b> koʻrinadi.
-              Oʻz mahsulotlaringizni qoʻshing va namunalarni oʻchiring.
+              <Rich text={t.home.demoText} values={{ n: demoCount }} />
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" icon={<PackagePlus className="size-4" />} onClick={() => router.push("/admin/products/new")}>
-              Mahsulot qoʻshish
+              {t.home.addProduct}
             </Button>
             <Button size="sm" variant="secondary" icon={<Trash2 className="size-4" />} onClick={() => router.push("/admin")}>
-              Oʻchirish
+              {t.home.deleteDemo}
             </Button>
           </div>
         </div>
@@ -109,12 +110,12 @@ export default function HomePage() {
       ) : !products.length ? (
         <EmptyState
           icon={<Shirt className="size-9" strokeWidth={1.5} />}
-          title="Tez orada yangi kolleksiya!"
-          text="Doʻkonimiz hozir tayyorlanmoqda. Birozdan soʻng qaytib keling."
+          title={t.home.emptyTitle}
+          text={t.home.emptyText}
           action={
             admin ? (
               <Button icon={<PackagePlus className="size-[18px]" />} onClick={() => router.push("/admin/products/new")}>
-                Birinchi mahsulotni qoʻshish
+                {t.home.firstProduct}
               </Button>
             ) : undefined
           }
@@ -125,7 +126,7 @@ export default function HomePage() {
 
           {categories.length > 0 && (
             <section>
-              <SectionTitle title="Kategoriyalar" action={<SeeAll href="/catalog" />} />
+              <SectionTitle title={t.home.categories} action={<SeeAll href="/catalog" />} />
               <CategoryStrip
                 categories={categories}
                 coverFor={coverFor}
@@ -136,7 +137,7 @@ export default function HomePage() {
 
           {sections.newest.length > 2 && (
             <section>
-              <SectionTitle title="Yangi kelganlar" action={<SeeAll href="/catalog?sort=new" />} />
+              <SectionTitle title={t.home.newArrivals} action={<SeeAll href="/catalog?sort=new" />} />
               <ProductRail products={sections.newest} />
             </section>
           )}
@@ -144,7 +145,7 @@ export default function HomePage() {
           {sections.sale.length > 0 && (
             <section>
               <SectionTitle
-                title={<span className="text-sale">Chegirmalar 🔥</span>}
+                title={<span className="text-sale">{t.home.sale}</span>}
                 action={<SeeAll href="/catalog?sale=1" />}
               />
               <ProductRail products={sections.sale} />
@@ -153,13 +154,13 @@ export default function HomePage() {
 
           {sections.popular.length > 2 && (
             <section>
-              <SectionTitle title="Ommabop" action={<SeeAll href="/catalog?sort=popular" />} />
+              <SectionTitle title={t.home.popular} action={<SeeAll href="/catalog?sort=popular" />} />
               <ProductRail products={sections.popular} />
             </section>
           )}
 
           <section>
-            <SectionTitle title="Barcha mahsulotlar" />
+            <SectionTitle title={t.home.allProducts} />
             <ProductGrid products={products} />
           </section>
         </div>

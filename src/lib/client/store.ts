@@ -3,7 +3,9 @@
 import { create } from "zustand";
 import type { Catalog, Category, Product, PromoCheck, SessionInfo, Variant } from "@/lib/types";
 import { api } from "./api";
-import { cloudGet, cloudSet, haptic } from "./tg";
+import { cloudGet, cloudSet, haptic, inTelegram } from "./tg";
+import { currentLang, useLang } from "./lang";
+import type { Lang } from "@/lib/i18n";
 
 // ---------------- yordamchi: localStorage ----------------
 
@@ -71,7 +73,13 @@ export const useSession = create<SessionState>((set) => ({
   load: async () => {
     set({ status: "loading" });
     try {
-      const session = await api<SessionInfo>("/api/session", { method: "POST", body: {} });
+      // Til faqat foydalanuvchi o'zi tanlagan bo'lsa yuboriladi; aks holda serverda saqlangani olinadi
+      const { chosen } = useLang.getState();
+      const session = await api<SessionInfo>("/api/session", {
+        method: "POST",
+        body: chosen ? { lang: currentLang() } : {},
+      });
+      if (!useLang.getState().chosen && session.lang) useLang.getState().set(session.lang, true);
       set({ session, status: "ready" });
     } catch {
       set({ status: "error" });
@@ -280,3 +288,18 @@ export const toast = {
     useToasts.getState().show(text, { tone: "error", duration: 3800 });
   },
 };
+
+// ---------------- Til ----------------
+
+/** Tilni almashtirish: ilova, qurilmalar (CloudStorage) va bot (server) bo'ylab */
+export async function changeLanguage(lang: Lang) {
+  useLang.getState().set(lang, true);
+  haptic.select();
+  if (inTelegram()) {
+    try {
+      await api("/api/session", { method: "POST", body: { lang } });
+    } catch {
+      // keyingi ochilishda qayta yuboriladi
+    }
+  }
+}

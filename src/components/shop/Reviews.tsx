@@ -4,17 +4,18 @@ import useSWR from "swr";
 import { useState } from "react";
 import { MessageSquareText } from "lucide-react";
 import type { Review } from "@/lib/types";
-import { formatDate } from "@/lib/shared";
 import { fetcher } from "@/lib/client/api";
 import { Sheet } from "@/components/ui/Sheet";
 import { StarRating } from "@/components/ui/misc";
+import { useT } from "@/lib/client/lang";
 
 function ReviewItem({ r }: { r: Review }) {
+  const { date } = useT();
   return (
     <div className="border-b border-line py-3.5 last:border-b-0">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[14px] font-semibold">{r.authorName}</span>
-        <span className="text-[12px] text-faint">{formatDate(r.createdAt)}</span>
+        <span className="text-[12px] text-faint">{date(r.createdAt)}</span>
       </div>
       <div className="mt-1">
         <StarRating value={r.rating} size={13} />
@@ -26,6 +27,7 @@ function ReviewItem({ r }: { r: Review }) {
 
 export function ReviewsBlock({ productId, avg, count }: { productId: number; avg: number; count: number }) {
   const [open, setOpen] = useState(false);
+  const { t } = useT();
   const { data } = useSWR<{ reviews: Review[] }>(count > 0 ? `/api/products/${productId}/reviews` : null, fetcher, {
     revalidateOnFocus: false,
   });
@@ -34,11 +36,11 @@ export function ReviewsBlock({ productId, avg, count }: { productId: number; avg
 
   return (
     <section id="reviews" className="px-4">
-      <h2 className="mb-3 text-[19px] font-bold">Sharhlar</h2>
+      <h2 className="mb-3 text-[19px] font-bold">{t.reviews.title}</h2>
       {count === 0 ? (
         <div className="flex items-center gap-3 rounded-2xl bg-bg2 p-4 text-[14px] text-muted">
           <MessageSquareText className="size-5 shrink-0" />
-          Hozircha sharh yoʻq. Mahsulotni sotib olgan mijozlar baho qoldirishi mumkin.
+          {t.reviews.none}
         </div>
       ) : (
         <div className="rounded-2xl bg-bg2 p-4">
@@ -48,7 +50,7 @@ export function ReviewsBlock({ productId, avg, count }: { productId: number; avg
               <div className="mt-1.5">
                 <StarRating value={avg} size={13} />
               </div>
-              <div className="mt-1 text-[12px] text-muted">{count} ta baho</div>
+              <div className="mt-1 text-[12px] text-muted">{t.reviews.ratings(count)}</div>
             </div>
             <div className="flex-1 space-y-1">
               {dist.map((n, i) => (
@@ -77,12 +79,12 @@ export function ReviewsBlock({ productId, avg, count }: { productId: number; avg
               onClick={() => setOpen(true)}
               className="pressable mt-2 h-11 w-full rounded-xl bg-card text-[14px] font-semibold"
             >
-              Barcha sharhlar ({reviews.length})
+              {t.reviews.all(reviews.length)}
             </button>
           )}
         </div>
       )}
-      <Sheet open={open} onClose={() => setOpen(false)} title={`Sharhlar (${reviews.length})`} full>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t.reviews.sheet(reviews.length)} full>
         {reviews.map((r) => (
           <ReviewItem key={r.id} r={r} />
         ))}

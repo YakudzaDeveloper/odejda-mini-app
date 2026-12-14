@@ -3,7 +3,7 @@
 import useSWR from "swr";
 import { Eye, EyeOff, MessageSquareText, Trash2 } from "lucide-react";
 import type { Review } from "@/lib/types";
-import { formatDate } from "@/lib/shared";
+import { useT } from "@/lib/client/lang";
 import { api, errorMessage, fetcher } from "@/lib/client/api";
 import { toast, useCatalog } from "@/lib/client/store";
 import { confirmDialog } from "@/lib/client/tg";
@@ -13,11 +13,13 @@ import { Badge, EmptyState, Skeleton, StarRating } from "@/components/ui/misc";
 
 export default function ReviewsAdminPage() {
   const { data, mutate } = useSWR<{ reviews: Review[] }>("/api/admin/reviews", fetcher);
+  const { t, date: formatDate } = useT();
+  const rt = t.admin.reviews;
 
   const act = async (r: Review, kind: "toggle" | "delete") => {
     try {
       if (kind === "delete") {
-        if (!(await confirmDialog("Sharh oʻchirilsinmi?"))) return;
+        if (!(await confirmDialog(rt.deleteConfirm))) return;
         await api(`/api/admin/reviews/${r.id}`, { method: "DELETE" });
       } else {
         await api(`/api/admin/reviews/${r.id}`, { method: "PATCH", body: { isHidden: !r.isHidden } });
@@ -31,7 +33,7 @@ export default function ReviewsAdminPage() {
 
   return (
     <main className="page">
-      <AdminHeader title="Sharhlar" subtitle="Faqat mahsulotni sotib olgan mijozlar baho qoldira oladi" />
+      <AdminHeader title={rt.title} subtitle={rt.subtitle} />
       {!data ? (
         <div className="space-y-2 px-4">
           <Skeleton className="h-28" />
@@ -49,7 +51,7 @@ export default function ReviewsAdminPage() {
                   <div className="truncate text-[13px] text-muted">{r.productTitle}</div>
                   <div className="flex items-center gap-2">
                     <StarRating value={r.rating} size={13} />
-                    {r.isHidden && <Badge>Yashirilgan</Badge>}
+                    {r.isHidden && <Badge>{rt.hiddenBadge}</Badge>}
                   </div>
                 </div>
               </div>
@@ -61,9 +63,9 @@ export default function ReviewsAdminPage() {
                 <div className="flex gap-1">
                   <button type="button" onClick={() => act(r, "toggle")} className="flex h-8 items-center gap-1 rounded-lg bg-card px-2.5 text-[12.5px] font-semibold">
                     {r.isHidden ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
-                    {r.isHidden ? "Koʻrsatish" : "Yashirish"}
+                    {r.isHidden ? rt.show : rt.hide}
                   </button>
-                  <button type="button" aria-label="Oʻchirish" onClick={() => act(r, "delete")} className="flex size-8 items-center justify-center rounded-lg bg-card text-danger">
+                  <button type="button" aria-label={t.common.delete} onClick={() => act(r, "delete")} className="flex size-8 items-center justify-center rounded-lg bg-card text-danger">
                     <Trash2 className="size-3.5" />
                   </button>
                 </div>
@@ -74,8 +76,8 @@ export default function ReviewsAdminPage() {
       ) : (
         <EmptyState
           icon={<MessageSquareText className="size-9" strokeWidth={1.5} />}
-          title="Hali sharhlar yoʻq"
-          text="Buyurtma «Yakunlandi» qilinganda, bot mijozdan mahsulotni baholashni soʻraydi."
+          title={rt.emptyTitle}
+          text={rt.emptyText}
         />
       )}
     </main>

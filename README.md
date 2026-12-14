@@ -1,6 +1,6 @@
 # Odejda — Telegram Mini App
 
-Kiyim-kechak do'koni uchun Telegram mini ilova: katalog, o'lcham bo'yicha qoldiq, savat, promokodlar,
+Kiyim-kechak do'koni uchun Telegram mini ilova (4 tilda: o'zbek, qoraqalpoq, rus, ingliz): katalog, o'lcham bo'yicha qoldiq, savat, promokodlar,
 kartaga o'tkazma + chek orqali to'lov, buyurtma holatlari, sharhlar va to'liq admin panel.
 
 - Ilova: https://odejda-mini-app-seven.vercel.app

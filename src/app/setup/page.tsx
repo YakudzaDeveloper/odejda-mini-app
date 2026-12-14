@@ -7,6 +7,9 @@ import { api, errorMessage } from "@/lib/client/api";
 import { copyText } from "@/lib/client/tg";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
+import { LANGS } from "@/lib/i18n";
+import { Rich, useLang, useT } from "@/lib/client/lang";
+import { changeLanguage } from "@/lib/client/store";
 
 type Status = {
   valid: boolean;
@@ -35,6 +38,7 @@ function Step({ n, done, title, children }: { n: number; done?: boolean; title: 
 
 function CopyRow({ text }: { text: string }) {
   const [done, setDone] = useState(false);
+  const { t } = useT();
   return (
     <div className="flex items-center gap-2 rounded-xl bg-bg2 p-2 pl-3">
       <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{text}</span>
@@ -49,7 +53,7 @@ function CopyRow({ text }: { text: string }) {
         className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-card px-2.5 text-[12.5px] font-semibold"
       >
         {done ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-        {done ? "Olindi" : "Nusxa"}
+        {done ? t.common.copied : t.common.copy}
       </button>
     </div>
   );
@@ -62,6 +66,8 @@ export default function SetupPage() {
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t, lang } = useT();
+  const s = t.setup;
 
   const load = useCallback(async () => {
     try {
@@ -75,11 +81,16 @@ export default function SetupPage() {
     load();
   }, [load]);
 
+  // Sozlash sahifasi (do'kon egasi uchun) — til tanlanmagan bo'lsa o'zbekcha
+  useEffect(() => {
+    if (!useLang.getState().chosen) useLang.getState().set("uz", false);
+  }, []);
+
   // Egasi tasdiqlanishini kuzatamiz
   useEffect(() => {
     if (!status?.configured || status.hasOwner) return;
-    const t = setInterval(load, 4000);
-    return () => clearInterval(t);
+    const id = setInterval(load, 4000);
+    return () => clearInterval(id);
   }, [status?.configured, status?.hasOwner, load]);
 
   const connect = async () => {
@@ -98,13 +109,26 @@ export default function SetupPage() {
 
   return (
     <main className="page mx-auto min-h-screen max-w-[560px] px-5 pt-8 pb-16">
+      <div className="mb-6 flex justify-end gap-1">
+        {LANGS.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            onClick={() => void changeLanguage(l.code)}
+            className={`h-8 rounded-lg px-2.5 text-[12.5px] font-bold ${lang === l.code ? "bg-accent text-accent-fg" : "bg-bg2 text-muted"}`}
+            aria-label={l.name}
+          >
+            {l.short}
+          </button>
+        ))}
+      </div>
       <div className="mb-8 flex items-center gap-3">
         <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-fg">
           <Bot className="size-6" />
         </span>
         <div>
-          <h1 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">Botni ulash</h1>
-          <p className="text-[14px] text-muted">Odejda mini app — birinchi sozlash</p>
+          <h1 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">{s.title}</h1>
+          <p className="text-[14px] text-muted">{s.subtitle}</p>
         </div>
       </div>
 
@@ -115,43 +139,39 @@ export default function SetupPage() {
       ) : !status.valid ? (
         <div className="rounded-2xl bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] p-5 text-[15px] text-danger">
           <CircleAlert className="mb-2 size-6" />
-          Havola notoʻgʻri yoki toʻliq emas. Sizga yuborilgan havolani toʻliq nusxalab oching.
+          {s.invalidLink}
         </div>
       ) : status.hasOwner ? (
         <div className="space-y-6">
           <div className="rounded-2xl bg-[color-mix(in_srgb,var(--success)_12%,transparent)] p-5">
             <CircleCheck className="mb-2 size-7 text-success" />
-            <h2 className="text-[19px] font-bold">Hammasi tayyor! 🎉</h2>
-            <p className="mt-1 text-[15px] leading-relaxed">
-              Bot ulandi va siz doʻkon egasi (admin) sifatida belgilandingiz. Endi botingizni oching va admin paneldan karta raqami hamda
-              mahsulotlaringizni kiriting.
-            </p>
+            <h2 className="text-[19px] font-bold">{s.allSet}</h2>
+            <p className="mt-1 text-[15px] leading-relaxed">{s.allSetText}</p>
           </div>
           {status.bot && (
             <Button size="lg" block icon={<ExternalLink className="size-5" />} onClick={() => window.open(`https://t.me/${status.bot!.username}`, "_blank")}>
-              @{status.bot.username} ni ochish
+              {s.openBot(status.bot.username)}
             </Button>
           )}
           {status.bot && !status.bot.hasMainWebApp && status.appUrl && <MiniAppGuide username={status.bot.username} appUrl={status.appUrl} />}
         </div>
       ) : (
         <div className="space-y-8">
-          <Step n={1} done={status.configured} title={status.configured ? `Bot ulandi: @${status.bot?.username}` : "Bot tokenini kiriting"}>
+          <Step n={1} done={status.configured} title={status.configured ? s.botConnected(status.bot?.username ?? "") : s.step1}>
             {!status.configured && (
               <>
                 <p>
-                  <b>@BotFather</b> chatini oching va botni yaratganingizda kelgan xabardan tokenni nusxalang. U{" "}
-                  <span className="font-mono text-[13px]">7123456789:AAF...</span> koʻrinishida boʻladi.
+                  <Rich text={s.step1Text} values={{ code: <span className="font-mono text-[13px]">7123456789:AAF...</span> }} />
                 </p>
                 <p className="text-[13.5px] text-muted">
-                  Tokenni topa olmasangiz: @BotFather → <span className="font-mono">/mybots</span> → botingiz → <b>API Token</b>.
+                  <Rich text={s.tokenHelp} />
                 </p>
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" />
                   <Input
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
-                    placeholder="Tokenni shu yerga qoʻying"
+                    placeholder={s.tokenPh}
                     autoComplete="off"
                     spellCheck={false}
                     className="pl-12 font-mono text-[15px]"
@@ -159,11 +179,11 @@ export default function SetupPage() {
                 </div>
                 {error && <p className="text-[14px] text-danger">{error}</p>}
                 <Button size="lg" block loading={busy} disabled={token.trim().length < 30} onClick={connect}>
-                  Botni ulash
+                  {s.connect}
                 </Button>
                 <p className="flex items-start gap-2 text-[12.5px] text-faint">
                   <Lock className="mt-0.5 size-3.5 shrink-0" />
-                  Token faqat sizning serveringizga shifrlangan holda saqlanadi va hech kimga koʻrsatilmaydi.
+                  {s.tokenSafe}
                 </p>
               </>
             )}
@@ -171,24 +191,23 @@ export default function SetupPage() {
 
           {status.configured && (
             <>
-              <Step n={2} title="Oʻzingizni admin qiling">
+              <Step n={2} title={s.step2}>
                 <p>
-                  Quyidagi tugmani bosing — Telegram'da botingiz ochiladi. U yerda <b>«Start»</b> (yoki «Boshlash») tugmasini bosing. Bot sizni doʻkon
-                  egasi sifatida taniydi.
+                  <Rich text={s.step2Text} />
                 </p>
                 {status.claimLink && (
                   <Button size="lg" block icon={<ShieldCheck className="size-5" />} onClick={() => window.open(status.claimLink!, "_blank")}>
-                    Botni ochib, admin boʻlish
+                    {s.claim}
                   </Button>
                 )}
                 <p className="flex items-center gap-2 text-[13px] text-muted">
                   <LoaderCircle className="size-4 animate-spin" />
-                  Siz «Start» ni bosishingizni kutyapmiz...
+                  {s.waiting}
                 </p>
-                <p className="text-[12.5px] text-faint">Diqqat: bu havolani boshqalarga bermang — uni birinchi ochgan odam doʻkon egasi boʻladi.</p>
+                <p className="text-[12.5px] text-faint">{s.claimWarn}</p>
               </Step>
               {status.bot && status.appUrl && (
-                <Step n={3} title="BotFather'da Mini App'ni yoqing">
+                <Step n={3} title={s.step3}>
                   <MiniAppGuide username={status.bot.username} appUrl={status.appUrl} plain />
                 </Step>
               )}
@@ -201,22 +220,24 @@ export default function SetupPage() {
 }
 
 function MiniAppGuide({ username, appUrl, plain }: { username: string; appUrl: string; plain?: boolean }) {
+  const { t } = useT();
+  const s = t.setup;
   return (
     <div className={plain ? "space-y-3" : "space-y-3 rounded-2xl bg-bg2 p-5 text-[14.5px] leading-relaxed"}>
-      {!plain && <h3 className="text-[16px] font-bold">Oxirgi qadam: BotFather'da Mini App'ni yoqing</h3>}
-      <p>Bu bot profilida «Open» tugmasini chiqaradi va mahsulot havolalarini ulashish imkonini beradi.</p>
+      {!plain && <h3 className="text-[16px] font-bold">{s.lastStep}</h3>}
+      <p>{s.miniAppWhy}</p>
       <ol className="list-decimal space-y-1.5 pl-5">
         <li>
-          <b>@BotFather</b> ni oching → <span className="font-mono">/mybots</span> → <b>@{username}</b>
+          <Rich text={s.g1} values={{ code: <span className="font-mono">/mybots</span>, bot: username }} />
         </li>
         <li>
-          <b>Bot Settings</b> → <b>Configure Mini App</b> → <b>Enable Mini App</b>
+          <Rich text={s.g2} />
         </li>
-        <li>Quyidagi manzilni nusxalab, BotFather'ga yuboring:</li>
+        <li>{s.g3}</li>
       </ol>
       <CopyRow text={appUrl} />
       <Button variant="secondary" block onClick={() => window.open("https://t.me/BotFather", "_blank")}>
-        BotFather'ni ochish
+        {s.openBotFather}
       </Button>
     </div>
   );

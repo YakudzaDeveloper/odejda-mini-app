@@ -5,12 +5,14 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { ImageAsset } from "@/lib/types";
 import { Img } from "@/components/ui/Img";
+import { useT } from "@/lib/client/lang";
 
 export function Gallery({ images, alt, children }: { images: ImageAsset[]; alt: string; children?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState<number | null>(null);
   const list = images.length ? images : [null];
+  const { t } = useT();
 
   useEffect(() => {
     const el = ref.current;
@@ -34,7 +36,7 @@ export function Gallery({ images, alt, children }: { images: ImageAsset[]; alt: 
             type="button"
             className="snap-center w-full shrink-0"
             onClick={() => img && setViewer(i)}
-            aria-label="Rasmni kattalashtirish"
+            aria-label={t.product.zoom}
           >
             <Img image={img} alt={alt} aspect="3/4" rounded="rounded-none" priority={i === 0} />
           </button>
@@ -64,6 +66,7 @@ export function Gallery({ images, alt, children }: { images: ImageAsset[]; alt: 
 function Viewer({ images, start, onClose }: { images: ImageAsset[]; start: number; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(start);
+  const { t } = useT();
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -93,7 +96,7 @@ function Viewer({ images, start, onClose }: { images: ImageAsset[]; start: numbe
         </span>
         <button
           type="button"
-          aria-label="Yopish"
+          aria-label={t.common.close}
           onClick={onClose}
           className="pressable flex size-10 items-center justify-center rounded-full bg-white/15 text-white"
         >

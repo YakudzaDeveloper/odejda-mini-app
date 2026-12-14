@@ -30,10 +30,10 @@ const Body = z.object({ token: z.string().trim().max(100).optional() });
 export const POST = api(async (req) => {
   await requireOwner(req);
   const parsed = Body.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad("Notoʻgʻri soʻrov.");
+  if (!parsed.success) throw errors.bad("badRequest");
   const token = parsed.data.token?.replace(/\s+/g, "") || (await getBotToken());
   if (!token) throw errors.botNotConfigured();
-  if (parsed.data.token && !/^\d{5,20}:[A-Za-z0-9_-]{30,60}$/.test(token)) throw errors.bad("Token formati notoʻgʻri.");
+  if (parsed.data.token && !/^\d{5,20}:[A-Za-z0-9_-]{30,60}$/.test(token)) throw errors.bad("tokenFormat");
   try {
     const prev = await getBotConfig(true);
     const cfg = await configureBot(token, appUrl(req));
@@ -42,7 +42,7 @@ export const POST = api(async (req) => {
       changed: prev?.id !== cfg.id,
     });
   } catch (err) {
-    if (err instanceof TelegramError) throw errors.bad(`Telegram: ${err.message}`);
+    if (err instanceof TelegramError) throw errors.bad("telegram", err.message);
     throw err;
   }
 });

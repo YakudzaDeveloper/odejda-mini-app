@@ -2,6 +2,7 @@
 
 import type { ImageAsset } from "@/lib/types";
 import { api } from "./api";
+import { getT } from "./lang";
 
 async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
   if (typeof createImageBitmap === "function") {
@@ -45,7 +46,7 @@ async function encode(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Rasmni qayta ishlab boʻlmadi");
+  if (!ctx) throw new Error(getT().t.common.imageError);
   ctx.imageSmoothingQuality = "high";
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, width, height);
@@ -56,7 +57,7 @@ async function encode(
     if (blob && blob.type !== "image/webp") blob = null;
   }
   if (!blob) blob = await canvasToBlob(canvas, "image/jpeg", quality);
-  if (!blob) throw new Error("Rasmni qayta ishlab boʻlmadi");
+  if (!blob) throw new Error(getT().t.common.imageError);
   return { blob, width, height };
 }
 
@@ -86,7 +87,7 @@ export async function uploadImageAsset(
   file: File,
   opts: { folder?: string; maxSide?: number; thumbSide?: number } = {},
 ): Promise<ImageAsset> {
-  if (!file.type.startsWith("image/")) throw new Error("Faqat rasm fayllarini yuklash mumkin.");
+  if (!file.type.startsWith("image/")) throw new Error(getT().t.common.imageOnly);
   const { source, width, height, close } = await decode(file);
   try {
     const full = await encode(source, width, height, opts.maxSide ?? 1440, 0.84);
@@ -104,7 +105,7 @@ export async function uploadImageAsset(
 
 /** Chek rasmini siqish (matn o'qiladigan sifatda) */
 export async function compressReceipt(file: File): Promise<Blob> {
-  if (!file.type.startsWith("image/")) throw new Error("Chek rasmini tanlang (JPG yoki PNG).");
+  if (!file.type.startsWith("image/")) throw new Error(getT().t.common.receiptImage);
   const { source, width, height, close } = await decode(file);
   try {
     const out = await encode(source, width, height, 2000, 0.86, false);

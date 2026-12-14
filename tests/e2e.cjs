@@ -16,6 +16,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const OWNER = { id: 111111, first_name: "Azamat", last_name: "Saburbaev", username: "azamat_owner", language_code: "uz", allows_write_to_pm: true };
 const CUSTOMER = { id: 222222, first_name: "Aziza", last_name: "Karimova", username: "aziza_k", language_code: "uz", allows_write_to_pm: true };
+const CUSTOMER_RU = { id: 333333, first_name: "Иван", last_name: "Петров", username: "ivan_p", language_code: "ru", allows_write_to_pm: true };
 
 const LIGHT = {
   bg_color: "#ffffff", text_color: "#000000", hint_color: "#8e8e93", link_color: "#007aff", button_color: "#007aff",
@@ -130,6 +131,15 @@ async function openApp(user, appPath = "/", theme = LIGHT) {
       }, p);
       await page.waitForTimeout(400);
     },
+    /** Birinchi ochilishdagi til tanlash oynasi chiqsa — tilni tanlaydi */
+    async pickLanguage(name, shotName) {
+      const sheet = frame.getByRole("dialog");
+      await sheet.waitFor({ timeout: 15000 });
+      await page.waitForTimeout(450);
+      if (shotName) await api.shot(shotName);
+      await sheet.getByRole("button", { name: new RegExp(name) }).click();
+      await sheet.waitFor({ state: "detached", timeout: 5000 });
+    },
     close: () => ctx.close(),
   };
   return api;
@@ -220,6 +230,8 @@ const msg = (from, text) => ({ update_id: upd++, message: { message_id: upd, fro
 
   // 2. Egasi: bosh sahifa (namuna mahsulotlar faqat adminga)
   let owner = await openApp(OWNER, "/");
+  await owner.pickLanguage("Oʻzbekcha", "04a-language-picker");
+  log(true, "Til: birinchi ochilishda til tanlash oynasi chiqdi");
   await owner.frame.getByText("Namuna rejimi").waitFor({ timeout: 20000 });
   await owner.frame.getByText("Barcha mahsulotlar").waitFor();
   await owner.shot("04-home-admin-demo");
@@ -227,6 +239,7 @@ const msg = (from, text) => ({ update_id: upd++, message: { message_id: upd, fro
 
   // 3. Mijoz: namunalar ko'rinmaydi
   let customer = await openApp(CUSTOMER, "/");
+  await customer.pickLanguage("Oʻzbekcha");
   await customer.frame.getByText("Tez orada yangi kolleksiya").waitFor({ timeout: 20000 });
   await customer.shot("05-home-customer-empty");
   log(true, "Mijoz: namunalar koʻrinmaydi (boʻsh holat)");
@@ -424,6 +437,106 @@ const msg = (from, text) => ({ update_id: upd++, message: { message_id: upd, fro
   await dark.page.waitForTimeout(800);
   await dark.shot("24-profile-dark");
   await dark.close();
+
+  // 12. Ko'p tillilik: admin mahsulotga ruscha nom kiritadi
+  owner = await openApp(OWNER, "/admin/products");
+  await owner.frame.getByText("Klassik futbolka").first().click();
+  await owner.frame.getByText("Tahrirlash").waitFor({ timeout: 15000 });
+  await owner.frame.getByRole("button", { name: /Boshqa tillarda/ }).click();
+  await owner.frame.getByRole("button", { name: "Русский", exact: true }).click();
+  await owner.frame.getByPlaceholder("Klassik futbolka").fill("Классическая футболка");
+  await owner.frame.getByRole("button", { name: "English", exact: true }).click();
+  await owner.frame.getByPlaceholder("Klassik futbolka").fill("Classic T-shirt");
+  await owner.page.waitForTimeout(300);
+  await owner.shot("25-admin-translations");
+  await owner.main();
+  await owner.frame.getByText("Saqlandi").first().waitFor({ timeout: 10000 });
+  log(true, "Admin: mahsulot nomi rus va ingliz tiliga tarjima qilindi");
+  await owner.close();
+
+  // 13. Rus tilidagi mijoz: bot salomi, til oynasi, ruscha interfeys
+  await webhook(msg(CUSTOMER_RU, "/start"), global.SECRET);
+  calls = await mockCalls();
+  log(
+    calls.some((c) => c.method === "sendPhoto" || c.method === "sendMessage" ? String(c.params.chat_id) === String(CUSTOMER_RU.id) && /Здравствуйте/.test(c.params.caption || c.params.text || "") : false),
+    "Bot: rus tilidagi foydalanuvchiga ruscha salom",
+  );
+  const ru = await openApp(CUSTOMER_RU, "/");
+  await ru.frame.getByText("Выберите язык").waitFor({ timeout: 20000 });
+  log(true, "Til oynasi foydalanuvchi tilida (ruscha) ochildi");
+  await ru.pickLanguage("Русский");
+  await ru.frame.getByText("Все товары").waitFor({ timeout: 15000 });
+  await ru.page.waitForTimeout(600);
+  await ru.shot("26-home-ru");
+  log(true, "Interfeys: ruscha");
+  await ru.frame.getByText("Классическая футболка").first().click();
+  await ru.frame.getByText("Размер:").waitFor({ timeout: 10000 });
+  await ru.page.waitForTimeout(400);
+  const ruBtn = await ru.mainText();
+  log(/В корзину/.test(ruBtn) && /сум/.test(ruBtn), "Mahsulot sahifasi ruscha (tarjima qilingan nom, сум)", ruBtn);
+  await ru.shot("27-product-ru");
+  await ru.main();
+  await ru.frame.getByText("Сначала выберите размер").waitFor({ timeout: 5000 });
+  log(true, "Ruscha ogohlantirish (oʻlcham tanlanmagan)");
+
+  // Server xatolari tanlangan tilda
+  const promoRes = await fetch(`${BASE}/api/promo`, {
+    method: "POST",
+    headers: { authorization: `tma ${initData(CUSTOMER_RU)}`, "content-type": "application/json", "x-lang": "ru" },
+    body: JSON.stringify({ code: "NOPE", subtotal: 100000 }),
+  });
+  const promoErr = await promoRes.json();
+  log(/Промокод не найден/.test(promoErr?.error?.message || ""), "API xatosi ruscha", promoErr?.error?.message);
+
+  // Ruscha mijoz buyurtma beradi — bot xabarlari ruscha
+  const ruCat = await (await fetch(`${BASE}/api/catalog?t=${Date.now()}`)).json();
+  const tee = ruCat.products.find((p) => p.title === "Klassik futbolka");
+  const teeS = tee.variants.find((v) => v.size === "S");
+  await fetch(`${MOCK}/__reset`);
+  await apiAs(CUSTOMER_RU, "/api/orders", {
+    body: { items: [{ variantId: teeS.id, qty: 1 }], name: "Иван Петров", phone: "+998901112233", deliveryType: "pickup", address: null, location: null, comment: null, promoCode: null },
+  });
+  await new Promise((r) => setTimeout(r, 800));
+  calls = await mockCalls();
+  log(
+    calls.some((c) => c.method === "sendMessage" && String(c.params.chat_id) === String(CUSTOMER_RU.id) && /Ваш заказ принят/.test(c.params.text)),
+    "Bot: buyurtma xabari mijozga ruscha",
+  );
+  log(
+    calls.some((c) => c.method === "sendMessage" && String(c.params.chat_id) === String(OWNER.id) && /Buyurtma #/.test(c.params.text)),
+    "Bot: admin xabari admin tilida (oʻzbekcha)",
+  );
+
+  // Profil orqali tilni almashtirish: qoraqalpoqcha, keyin inglizcha
+  await ru.goto("/profile");
+  await ru.frame.getByText("Язык").click();
+  await ru.frame.getByRole("dialog").getByRole("button", { name: /Qaraqalpaqsha/ }).click();
+  await ru.goto("/");
+  await ru.frame.getByText("Barlıq tovarlar").waitFor({ timeout: 15000 });
+  await ru.page.waitForTimeout(600);
+  await ru.shot("28-home-kaa");
+  log(true, "Interfeys: qaraqalpaqcha");
+  await ru.goto("/profile");
+  await ru.frame.getByText("Til", { exact: true }).click();
+  await ru.page.waitForTimeout(400);
+  await ru.shot("29-language-switch");
+  await ru.frame.getByRole("dialog").getByRole("button", { name: /English/ }).click();
+  await ru.goto("/cart");
+  await ru.page.waitForTimeout(800);
+  await ru.goto("/catalog");
+  await ru.frame.getByPlaceholder(/Search:/).fill("футболка");
+  await ru.page.waitForTimeout(900);
+  await ru.frame.getByText("Classic T-shirt").first().waitFor({ timeout: 10000 });
+  log(true, "Qidiruv: ruscha soʻz bilan inglizcha interfeysda topildi");
+  await ru.shot("30-catalog-en");
+  await ru.goto("/orders");
+  await ru.frame.getByText("My orders").waitFor({ timeout: 15000 });
+  await ru.page.waitForTimeout(600);
+  await ru.shot("31-orders-en");
+  log(true, "Interfeys: inglizcha");
+  const langNow = await apiAs(CUSTOMER_RU, "/api/session", { body: {} });
+  log(langNow.lang === "en", "Server: tanlangan til saqlandi", langNow.lang);
+  await ru.close();
 
   await browser.close();
   const failed = results.filter((r) => !r.ok);

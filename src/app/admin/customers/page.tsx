@@ -3,7 +3,8 @@
 import useSWR from "swr";
 import { useEffect, useState } from "react";
 import { Search, Users } from "lucide-react";
-import { formatMoney, formatPhone } from "@/lib/shared";
+import { formatPhone } from "@/lib/shared";
+import { useT } from "@/lib/client/lang";
 import { fetcher } from "@/lib/client/api";
 import { openTelegramChat } from "@/lib/client/tg";
 import { AdminHeader } from "@/components/admin/bits";
@@ -23,23 +24,25 @@ type Customer = {
 export default function CustomersPage() {
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
+  const { t, money: formatMoney } = useT();
+  const ct = t.admin.customers;
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(q.trim()), 300);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => setDebounced(q.trim()), 300);
+    return () => clearTimeout(id);
   }, [q]);
   const { data } = useSWR<{ customers: Customer[] }>(`/api/admin/customers${debounced ? `?q=${encodeURIComponent(debounced)}` : ""}`, fetcher, {
     keepPreviousData: true,
   });
   return (
     <main className="page">
-      <AdminHeader title="Mijozlar" subtitle="Eng koʻp xarid qilganlar yuqorida" />
+      <AdminHeader title={ct.title} subtitle={ct.subtitle} />
       <div className="px-4">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-faint" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Ism, username yoki telefon"
+            placeholder={ct.search}
             className="h-11 w-full rounded-2xl bg-bg2 pr-4 pl-10 text-[16px] outline-none placeholder:text-faint"
           />
         </div>
@@ -65,7 +68,7 @@ export default function CustomersPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 truncate text-[15px] font-medium">
                       {c.name}
-                      {c.isBlocked && <Badge tone="danger">Bloklagan</Badge>}
+                      {c.isBlocked && <Badge tone="danger">{ct.blocked}</Badge>}
                     </div>
                     <div className="truncate text-[12.5px] text-muted">
                       {[c.username && `@${c.username}`, c.phone && formatPhone(c.phone)].filter(Boolean).join(" · ") || `ID ${c.id}`}
@@ -73,14 +76,14 @@ export default function CustomersPage() {
                   </div>
                   <div className="shrink-0 text-right">
                     <div className="text-[14px] font-semibold tabular">{c.spent ? formatMoney(c.spent) : "—"}</div>
-                    <div className="text-[12px] text-muted">{c.orders} ta buyurtma</div>
+                    <div className="text-[12px] text-muted">{ct.orders(c.orders)}</div>
                   </div>
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <EmptyState icon={<Users className="size-9" strokeWidth={1.5} />} title="Mijozlar yoʻq" text="Botni ishga tushirgan foydalanuvchilar shu yerda koʻrinadi." />
+          <EmptyState icon={<Users className="size-9" strokeWidth={1.5} />} title={ct.emptyTitle} text={ct.emptyText} />
         )}
       </div>
     </main>

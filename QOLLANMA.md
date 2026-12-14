@@ -88,6 +88,23 @@ Shundan so'ng do'konni mijozlarga ulashishingiz mumkin: `https://t.me/odejda_new
 - **Dizayn rangi** — Sozlamalar → Dizayn (qora-oq, Telegram ko'k yoki o'z rangingiz).
 - **Bannerlar** — bosh sahifadagi aksiya rasmlari.
 
+## Tillar: o'zbek, qoraqalpoq, rus, ingliz
+
+- **Mijoz ilovani birinchi marta ochganda** til tanlash oynasi chiqadi (O'zbekcha, Qaraqalpaqsha, Русский,
+  English). Keyin xohlagan paytda **Profil → Til** orqali almashtiradi.
+- **Siz ham** admin panelni istalgan tilda ishlatishingiz mumkin: **Boshqa → Til**.
+- **Bot xabarlari** (buyurtma qabul qilindi, to'lov tasdiqlandi va h.k.) har bir mijozga **uning o'zi tanlagan
+  tilda** boradi. Bot menyusidagi tugma va buyruqlar ham shu tilga o'zgaradi.
+- **Mahsulot nomi va tavsifi** — siz o'zbekcha yozasiz. Xohlasangiz, mahsulotni ochib, pastdagi
+  **«Boshqa tillarda (ixtiyoriy)»** blokida Qaraqalpaq / Русский / English ni tanlab tarjimasini yozing va
+  **«Saqlash»** ni bosing. Tarjima yozilmasa, mijozga o'zbekcha matn ko'rinadi — bu ham normal.
+- Xuddi shunday tarjima bloki **kategoriyalar**, **bannerlar** va **Sozlamalar → «Tarjimalar»** (shior, do'kon
+  haqida, manzil, ish vaqti, yetkazish/to'lov izohlari, o'lchamlar jadvali) uchun ham bor.
+- Buyurtmani rad etish yoki bekor qilishda **tayyor sabablarni** tanlasangiz, mijozga ular uning tilida boradi.
+  O'zingiz yozgan sabab esa qanday yozgan bo'lsangiz, shunday yuboriladi.
+- Qidiruv barcha tillarda ishlaydi: mijoz «футболка» yoki «futbolka» deb yozsa ham mahsulot topiladi
+  (tarjima kiritilgan bo'lsa).
+
 ## Savol-javob
 
 - **Bot token yo'qoldi yoki /revoke qildim.** — Admin panel → Sozlamalar → Telegram bot → «Bot tokenini

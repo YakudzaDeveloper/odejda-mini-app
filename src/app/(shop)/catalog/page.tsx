@@ -13,17 +13,18 @@ import { MoneyInput } from "@/components/ui/Field";
 import { Img } from "@/components/ui/Img";
 import { Sheet } from "@/components/ui/Sheet";
 import { Chip, EmptyState, SectionTitle, Switch } from "@/components/ui/misc";
+import { LANGS, getDict } from "@/lib/i18n";
+import { useT } from "@/lib/client/lang";
 
-const SORTS = [
-  { id: "popular", label: "Ommabop" },
-  { id: "new", label: "Yangilari" },
-  { id: "cheap", label: "Arzonroq" },
-  { id: "expensive", label: "Qimmatroq" },
-  { id: "discount", label: "Chegirma boʻyicha" },
-  { id: "rating", label: "Reyting boʻyicha" },
-] as const;
+const SORTS = [{ id: "popular" }, { id: "new" }, { id: "cheap" }, { id: "expensive" }, { id: "discount" }, { id: "rating" }] as const;
 
 type SortId = (typeof SORTS)[number]["id"];
+
+/** Rang nomi barcha tillarda (qidiruv uchun) */
+function colorAliases(name: string | null): string[] {
+  if (!name) return [];
+  return LANGS.map((l) => getDict(l.code).colors[name]).filter(Boolean);
+}
 
 function sortProducts(list: Product[], sort: SortId): Product[] {
   const arr = [...list];
@@ -48,6 +49,7 @@ export default function CatalogPage() {
   const params = useSearchParams();
   const { catalog, products, categories, categoryById } = useCatalogView();
   const status = useCatalog((s) => s.status);
+  const { t, lang, desc, cat: catName } = useT();
 
   const q = params.get("q") ?? "";
   const cat = params.get("cat") ? Number(params.get("cat")) : null;
@@ -82,24 +84,31 @@ export default function CatalogPage() {
   // Qidiruv matnini biroz kechiktirib URL'ga yozamiz
   useEffect(() => {
     if (query === q) return;
-    const t = setTimeout(() => update({ q: query.trim() || null }), 250);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => update({ q: query.trim() || null }), 250);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
+  // Qidiruv indeksi: nom, rang va kategoriya — barcha tillarda (rus tilida yozsa ham topiladi)
   const index = useMemo(
     () =>
       new Map(
-        products.map((p) => [
-          p.id,
-          normalizeText(
-            [p.title, p.colorName, p.description.slice(0, 300), p.categoryId ? categoryById.get(p.categoryId)?.name : ""]
-              .filter(Boolean)
-              .join(" "),
-          ),
-        ]),
+        products.map((p) => {
+          const c = p.categoryId ? categoryById.get(p.categoryId) : undefined;
+          const parts = [
+            p.title,
+            ...Object.values(p.i18n ?? {}).map((x) => x?.title),
+            p.colorName,
+            ...colorAliases(p.colorName),
+            desc(p).slice(0, 300),
+            c?.name,
+            ...Object.values(c?.i18n ?? {}).map((x) => x?.name),
+          ];
+          return [p.id, normalizeText(parts.filter(Boolean).join(" "))];
+        }),
       ),
-    [products, categoryById],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [products, categoryById, lang],
   );
 
   const allSizes = useMemo(() => {
@@ -127,7 +136,7 @@ export default function CatalogPage() {
       if (sizes.length && !p.variants.some((v) => v.stock > 0 && sizes.includes(v.size))) return false;
       if (tokens.length) {
         const text = index.get(p.id) ?? "";
-        if (!tokens.every((t) => text.includes(t))) return false;
+        if (!tokens.every((tok) => text.includes(tok))) return false;
       }
       return true;
     });
@@ -151,7 +160,7 @@ export default function CatalogPage() {
               ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Qidirish: koʻylak, xudi, jinsi..."
+              placeholder={t.catalog.placeholder}
               enterKeyHint="search"
               onKeyDown={(e) => {
                 if (e.key === "Enter") (e.target as HTMLInputElement).blur();
@@ -161,7 +170,7 @@ export default function CatalogPage() {
             {query && (
               <button
                 type="button"
-                aria-label="Tozalash"
+                aria-label={t.common.clear}
                 onClick={() => {
                   setQuery("");
                   update({ q: null });
@@ -174,7 +183,7 @@ export default function CatalogPage() {
           </div>
           <button
             type="button"
-            aria-label="Filtrlar"
+            aria-label={t.catalog.filters}
             onClick={() => setFiltersOpen(true)}
             className="pressable relative flex size-11 shrink-0 items-center justify-center rounded-2xl bg-bg2"
           >
@@ -189,11 +198,11 @@ export default function CatalogPage() {
         {categories.length > 0 && (
           <div className="scrollbar-none mt-3 flex gap-2 overflow-x-auto px-4">
             <Chip active={!cat} onClick={() => update({ cat: null })}>
-              Barchasi
+              {t.common.all}
             </Chip>
             {categories.map((c) => (
               <Chip key={c.id} active={cat === c.id} onClick={() => update({ cat: cat === c.id ? null : String(c.id) })}>
-                {c.name}
+                {catName(c)}
               </Chip>
             ))}
           </div>
@@ -219,8 +228,8 @@ export default function CatalogPage() {
                   >
                     <Img image={coverFor(c.id)} thumb aspect="4/5" rounded="rounded-[22px]" />
                     <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/60 via-black/5 to-transparent p-3">
-                      <div className="text-[16px] leading-tight font-bold text-white">{c.name}</div>
-                      <div className="mt-0.5 text-[12.5px] text-white/80">{count} ta mahsulot</div>
+                      <div className="text-[16px] leading-tight font-bold text-white">{catName(c)}</div>
+                      <div className="mt-0.5 text-[12.5px] text-white/80">{t.catalog.count(count)}</div>
                     </div>
                   </button>
                 );
@@ -228,21 +237,21 @@ export default function CatalogPage() {
             </div>
           )}
           <section>
-            <SectionTitle title="Barcha mahsulotlar" />
+            <SectionTitle title={t.home.allProducts} />
             <ProductGrid products={results} />
           </section>
         </div>
       ) : (
         <div className="pt-2">
           <div className="mb-3 flex items-center justify-between px-4">
-            <span className="text-[14px] text-muted">{results.length} ta mahsulot</span>
+            <span className="text-[14px] text-muted">{t.catalog.count(results.length)}</span>
             <button
               type="button"
               onClick={() => setSortOpen(true)}
               className="pressable flex items-center gap-1.5 text-[14px] font-semibold"
             >
               <ArrowUpDown className="size-4" />
-              {SORTS.find((s) => s.id === sort)?.label}
+              {t.catalog.sorts[sort]}
             </button>
           </div>
           {results.length ? (
@@ -250,8 +259,8 @@ export default function CatalogPage() {
           ) : (
             <EmptyState
               icon={<PackageSearch className="size-9" strokeWidth={1.5} />}
-              title="Hech narsa topilmadi"
-              text="Soʻrovni oʻzgartirib koʻring yoki filtrlarni tozalang."
+              title={t.catalog.notFoundTitle}
+              text={t.catalog.notFoundText}
               action={
                 <Button
                   variant="secondary"
@@ -261,7 +270,7 @@ export default function CatalogPage() {
                     router.replace("/catalog", { scroll: false });
                   }}
                 >
-                  Filtrlarni tozalash
+                  {t.catalog.resetFilters}
                 </Button>
               }
             />
@@ -269,7 +278,7 @@ export default function CatalogPage() {
         </div>
       )}
 
-      <Sheet open={sortOpen} onClose={() => setSortOpen(false)} title="Saralash">
+      <Sheet open={sortOpen} onClose={() => setSortOpen(false)} title={t.catalog.sort}>
         <div className="-mx-1 pb-2">
           {SORTS.map((s) => (
             <button
@@ -281,7 +290,7 @@ export default function CatalogPage() {
               }}
               className="flex h-12 w-full items-center justify-between rounded-xl px-3 text-[16px] active:bg-bg2"
             >
-              {s.label}
+              {t.catalog.sorts[s.id]}
               {sort === s.id && <Check className="size-5" />}
             </button>
           ))}
@@ -325,6 +334,7 @@ function FiltersSheet({
   onApply: (f: Filters) => void;
 }) {
   const [f, setF] = useState<Filters>(initial);
+  const { t } = useT();
   useEffect(() => {
     if (open) setF(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -333,7 +343,7 @@ function FiltersSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Filtrlar"
+      title={t.catalog.filters}
       footer={
         <div className="flex gap-2">
           <Button
@@ -341,28 +351,28 @@ function FiltersSheet({
             className="flex-1"
             onClick={() => setF({ sale: false, sizes: [], min: null, max: null, showSoldOut: false, sort: "popular" })}
           >
-            Tozalash
+            {t.common.clear}
           </Button>
           <Button className="flex-[2]" onClick={() => onApply(f)}>
-            Koʻrsatish
+            {t.catalog.apply}
           </Button>
         </div>
       }
     >
       <div className="space-y-6 pb-2">
         <div>
-          <h4 className="mb-2.5 text-[15px] font-semibold">Saralash</h4>
+          <h4 className="mb-2.5 text-[15px] font-semibold">{t.catalog.sort}</h4>
           <div className="flex flex-wrap gap-2">
             {SORTS.map((s) => (
               <Chip key={s.id} active={f.sort === s.id} onClick={() => setF({ ...f, sort: s.id })}>
-                {s.label}
+                {t.catalog.sorts[s.id]}
               </Chip>
             ))}
           </div>
         </div>
         {allSizes.length > 0 && (
           <div>
-            <h4 className="mb-2.5 text-[15px] font-semibold">Oʻlcham</h4>
+            <h4 className="mb-2.5 text-[15px] font-semibold">{t.catalog.size}</h4>
             <div className="flex flex-wrap gap-2">
               {allSizes.map((s) => {
                 const on = f.sizes.includes(s);
@@ -381,19 +391,19 @@ function FiltersSheet({
           </div>
         )}
         <div>
-          <h4 className="mb-2.5 text-[15px] font-semibold">Narx</h4>
+          <h4 className="mb-2.5 text-[15px] font-semibold">{t.catalog.price}</h4>
           <div className="grid grid-cols-2 gap-2">
-            <MoneyInput value={f.min} onChange={(v) => setF({ ...f, min: v })} placeholder="dan" />
-            <MoneyInput value={f.max} onChange={(v) => setF({ ...f, max: v })} placeholder="gacha" />
+            <MoneyInput value={f.min} onChange={(v) => setF({ ...f, min: v })} placeholder={t.catalog.priceFrom} />
+            <MoneyInput value={f.max} onChange={(v) => setF({ ...f, max: v })} placeholder={t.catalog.priceTo} />
           </div>
         </div>
         <div className="space-y-1 rounded-2xl bg-bg2 px-4">
           <label className="flex h-14 items-center justify-between border-b border-line">
-            <span className="text-[15px] font-medium">Faqat chegirmadagilar</span>
+            <span className="text-[15px] font-medium">{t.catalog.onlySale}</span>
             <Switch checked={f.sale} onChange={(v) => setF({ ...f, sale: v })} />
           </label>
           <label className="flex h-14 items-center justify-between">
-            <span className="text-[15px] font-medium">Tugaganlarni ham koʻrsatish</span>
+            <span className="text-[15px] font-medium">{t.catalog.showSoldOut}</span>
             <Switch checked={f.showSoldOut} onChange={(v) => setF({ ...f, showSoldOut: v })} />
           </label>
         </div>

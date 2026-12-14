@@ -1,4 +1,8 @@
 // Ilova bo'ylab umumiy (client + server) turlar.
+import type { Lang } from "@/lib/i18n";
+
+/** Kontent tarjimalari: { ru: { title: "..." }, en: {...}, kaa: {...} } */
+export type I18nMap<K extends string> = Partial<Record<Lang, Partial<Record<K, string>>>>;
 
 export type ImageAsset = {
   url: string;
@@ -35,6 +39,7 @@ export type Product = {
   isDemo: boolean;
   sort: number;
   createdAt: string;
+  i18n?: I18nMap<"title" | "description">;
 };
 
 export type Category = {
@@ -43,6 +48,7 @@ export type Category = {
   image: ImageAsset | null;
   sort: number;
   isDemo: boolean;
+  i18n?: I18nMap<"name">;
 };
 
 export type Banner = {
@@ -53,6 +59,7 @@ export type Banner = {
   /** "category:3" | "product:12" | "https://..." | null */
   link: string | null;
   isDemo: boolean;
+  i18n?: I18nMap<"title" | "subtitle">;
 };
 
 export type PaymentCard = {
@@ -87,7 +94,18 @@ export type Settings = {
   minOrder: number;
   sizeGuide: string;
   lowStockThreshold: number;
+  i18n?: I18nMap<SettingsTextKey>;
 };
+
+export type SettingsTextKey =
+  | "tagline"
+  | "about"
+  | "deliveryNote"
+  | "pickupNote"
+  | "paymentNote"
+  | "sizeGuide"
+  | "address"
+  | "workingHours";
 
 export type BotPublicInfo = {
   username: string | null;
@@ -196,6 +214,8 @@ export type SessionInfo = {
     address: string | null;
   };
   activeOrders: number;
+  /** Foydalanuvchi tanlagan til (serverda saqlangan) */
+  lang: Lang | null;
 };
 
 export type PromoCheck = {

@@ -15,7 +15,7 @@ export const GET = api(async (req) => {
 });
 
 const Body = z.object({
-  text: z.string().trim().min(1, "Xabar matnini yozing.").max(4000),
+  text: z.string().trim().min(1, "broadcastTextRequired").max(4000),
   image: ImageSchema.nullable().default(null),
   withButton: z.boolean().default(true),
 });
@@ -23,11 +23,11 @@ const Body = z.object({
 export const POST = api(async (req) => {
   const { user } = await requireAdmin(req);
   const parsed = Body.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad(parsed.error.issues[0]?.message ?? "Maʼlumotlar notoʻgʻri.");
+  if (!parsed.success) throw errors.fromZod(parsed.error);
   if (parsed.data.image && parsed.data.text.length > 1024)
-    throw errors.bad("Rasmli xabar matni 1024 belgidan oshmasligi kerak.");
+    throw errors.bad("broadcastCaptionTooLong");
   const running = await q1("SELECT 1 FROM broadcasts WHERE status = 'sending'");
-  if (running) throw errors.conflict("Oldingi xabar hali yuborilmoqda. U tugashini kuting.");
+  if (running) throw errors.conflict("broadcastRunning");
   const total = await q1<{ n: number }>(`SELECT count(*)::int AS n FROM users WHERE ${RECIPIENTS_WHERE}`);
   const row = await q1<BroadcastRow>(
     `INSERT INTO broadcasts (text, image, with_button, total, created_by) VALUES ($1, $2::jsonb, $3, $4, $5) RETURNING *`,

@@ -1,7 +1,7 @@
 import "server-only";
 
 /** Har safar sxema o'zgarganda shu raqamni oshiring. Barcha buyruqlar idempotent. */
-export const SCHEMA_VERSION = "3";
+export const SCHEMA_VERSION = "4";
 
 export const SCHEMA_SQL = /* sql */ `
 CREATE TABLE IF NOT EXISTS app_meta (
@@ -199,4 +199,10 @@ CREATE TABLE IF NOT EXISTS broadcasts (
   created_at timestamptz NOT NULL DEFAULT now(),
   finished_at timestamptz
 );
+
+-- v4: ko'p tillilik
+ALTER TABLE users ADD COLUMN IF NOT EXISTS lang text;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS i18n jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS i18n jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE banners ADD COLUMN IF NOT EXISTS i18n jsonb NOT NULL DEFAULT '{}'::jsonb;
 `;

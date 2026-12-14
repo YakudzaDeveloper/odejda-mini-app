@@ -13,6 +13,7 @@ import type { DeliveryType, Order, OrderItem, OrderStatus, PromoCheck } from "@/
 import { q, q1, tx, type Tx } from "./db";
 import { bumpCatalogVersion, getSettings } from "./config";
 import { errors } from "./errors";
+import { localText } from "@/lib/i18n/server";
 import { signFileUrl } from "./crypto";
 import type { Role } from "./auth";
 
@@ -120,19 +121,19 @@ async function evaluatePromo(
     `SELECT * FROM promo_codes WHERE code = $1 ${lock ? "FOR UPDATE" : ""}`,
     [code],
   );
-  if (!promo || !promo.is_active) throw errors.bad("Promokod topilmadi yoki faol emas.");
+  if (!promo || !promo.is_active) throw errors.bad("promoNotFound");
   if (promo.expires_at && new Date(promo.expires_at).getTime() < Date.now())
-    throw errors.bad("Bu promokodning muddati tugagan.");
+    throw errors.bad("promoExpired");
   if (promo.max_uses != null && promo.used_count >= promo.max_uses)
-    throw errors.bad("Bu promokoddan foydalanish limiti tugagan.");
+    throw errors.bad("promoLimit");
   if (subtotal < Number(promo.min_total))
-    throw errors.bad(`Bu promokod ${formatMoney(Number(promo.min_total))} va undan ortiq xarid uchun amal qiladi.`);
+    throw errors.bad("promoMin", Number(promo.min_total));
   if (promo.per_user_limit > 0) {
     const used = await query<{ n: number }>(
       "SELECT count(*)::int AS n FROM orders WHERE user_id = $1 AND promo_code = $2 AND status <> 'cancelled'",
       [userId, code],
     );
-    if ((used?.n ?? 0) >= promo.per_user_limit) throw errors.bad("Siz bu promokoddan allaqachon foydalangansiz.");
+    if ((used?.n ?? 0) >= promo.per_user_limit) throw errors.bad("promoUsed");
   }
   const discount = calcPromoDiscount(promo.kind, Number(promo.value), subtotal);
   return { promo, discount };
@@ -148,10 +149,10 @@ export async function checkPromo(code: string, userId: number, subtotal: number)
 export const CreateOrderSchema = z.object({
   items: z
     .array(z.object({ variantId: z.number().int().positive(), qty: z.number().int().min(1).max(99) }))
-    .min(1, "Savat boʻsh.")
+    .min(1, "cartEmpty")
     .max(60),
-  name: z.string().trim().min(2, "Ismingizni kiriting.").max(80),
-  phone: z.string().trim().min(7, "Telefon raqamni kiriting.").max(24),
+  name: z.string().trim().min(2, "nameRequired").max(80),
+  phone: z.string().trim().min(7, "phoneRequired").max(24),
   deliveryType: z.enum(["courier", "pickup"]),
   address: z.string().trim().max(400).nullish(),
   location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).nullish(),
@@ -172,24 +173,31 @@ type LockedVariant = {
   images: { url: string }[];
   is_active: boolean;
   is_demo: boolean;
+  i18n: Record<string, { title?: string }> | null;
 };
+
+/** Mahsulot nomi barcha tillarda (xato xabari mijoz tilida chiqishi uchun) */
+function titleText(r: Pick<LockedVariant, "title" | "i18n">) {
+  const i18n = Object.fromEntries(Object.entries(r.i18n ?? {}).map(([l, v]) => [l, v?.title]));
+  return localText(r.title, i18n);
+}
 
 export async function createOrder(userId: number, input: CreateOrderInput, role: Role | null): Promise<OrderRow> {
   const settings = await getSettings();
   const phone = normalizePhone(input.phone);
-  if (!phone) throw errors.bad("Telefon raqam notoʻgʻri. Masalan: +998 90 123 45 67");
+  if (!phone) throw errors.bad("phoneInvalid");
   if (input.deliveryType === "courier" && !settings.courierEnabled)
-    throw errors.bad("Kuryer orqali yetkazib berish hozircha mavjud emas.");
+    throw errors.bad("courierDisabled");
   if (input.deliveryType === "pickup" && !settings.pickupEnabled)
-    throw errors.bad("Doʻkondan olib ketish hozircha mavjud emas.");
+    throw errors.bad("pickupDisabled");
   if (input.deliveryType === "courier" && !input.address && !input.location)
-    throw errors.bad("Yetkazib berish manzilini kiriting yoki lokatsiya yuboring.");
+    throw errors.bad("addressRequired");
 
   const recent = await q1<{ n: number }>(
     "SELECT count(*)::int AS n FROM orders WHERE user_id = $1 AND created_at > now() - interval '1 hour'",
     [userId],
   );
-  if ((recent?.n ?? 0) >= 10) throw errors.bad("Juda koʻp buyurtma berildi. Birozdan soʻng urinib koʻring.");
+  if ((recent?.n ?? 0) >= 10) throw errors.bad("tooManyOrders");
 
   // Bir xil variantlarni birlashtiramiz
   const qtyByVariant = new Map<number, number>();
@@ -198,7 +206,7 @@ export async function createOrder(userId: number, input: CreateOrderInput, role:
 
   const order = await tx(async (t) => {
     const rows = await t.q<LockedVariant>(
-      `SELECT v.id AS variant_id, v.size, v.stock, p.id AS product_id, p.title, p.price, p.color_name, p.images, p.is_active, p.is_demo
+      `SELECT v.id AS variant_id, v.size, v.stock, p.id AS product_id, p.title, p.price, p.color_name, p.images, p.is_active, p.is_demo, p.i18n
        FROM product_variants v JOIN products p ON p.id = v.product_id
        WHERE v.id = ANY($1::int[])
        ORDER BY v.id
@@ -206,16 +214,16 @@ export async function createOrder(userId: number, input: CreateOrderInput, role:
       [variantIds],
     );
     const byId = new Map(rows.map((r) => [r.variant_id, r]));
-    const problems: { variantId: number; available: number; title: string }[] = [];
+    const problems: { variantId: number; available: number; title: ReturnType<typeof titleText> | string }[] = [];
     const items: OrderItem[] = [];
     for (const [variantId, qty] of qtyByVariant) {
       const r = byId.get(variantId);
       if (!r || !r.is_active || (r.is_demo && !role)) {
-        problems.push({ variantId, available: 0, title: r?.title ?? "Mahsulot" });
+        problems.push({ variantId, available: 0, title: r ? titleText(r) : "—" });
         continue;
       }
       if (r.stock < qty) {
-        problems.push({ variantId, available: r.stock, title: r.title });
+        problems.push({ variantId, available: r.stock, title: titleText(r) });
         continue;
       }
       items.push({
@@ -231,16 +239,14 @@ export async function createOrder(userId: number, input: CreateOrderInput, role:
     }
     if (problems.length) {
       const first = problems[0];
-      throw errors.conflict(
-        first.available > 0
-          ? `«${first.title}» dan faqat ${first.available} ta qoldi. Savatni yangilang.`
-          : `«${first.title}» tugab qoldi. Savatdan olib tashlang.`,
-      );
+      throw first.available > 0
+        ? errors.conflict("onlyLeft", first.title, first.available)
+        : errors.conflict("soldOut", first.title);
     }
 
     const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
     if (settings.minOrder > 0 && subtotal < settings.minOrder)
-      throw errors.bad(`Minimal buyurtma summasi — ${formatMoney(settings.minOrder)}.`);
+      throw errors.bad("minOrder", settings.minOrder);
 
     let discount = 0;
     let promoCode: string | null = null;
@@ -327,13 +333,13 @@ export async function transitionOrder(
 ): Promise<{ order: OrderRow; prev: OrderStatus }> {
   const result = await tx(async (t) => {
     const cur = await t.q1<OrderRow>("SELECT * FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
-    if (!cur || (opts.ownerUserId && cur.user_id !== opts.ownerUserId)) throw errors.notFound("Buyurtma");
+    if (!cur || (opts.ownerUserId && cur.user_id !== opts.ownerUserId)) throw errors.notFound("order");
     const rule = RULES[action];
     if (!rule.from.includes(cur.status)) {
-      throw errors.conflict(`Buyurtma holati: «${STATUS_LABELS[cur.status]}». Bu amalni bajarib boʻlmaydi.`);
+      throw errors.conflict("statusConflict", cur.status);
     }
-    if (action === "ship" && cur.delivery_type !== "courier") throw errors.bad("Bu buyurtma olib ketish uchun.");
-    if (action === "ready" && cur.delivery_type !== "pickup") throw errors.bad("Bu buyurtma kuryer orqali yetkaziladi.");
+    if (action === "ship" && cur.delivery_type !== "courier") throw errors.bad("shipCourierOnly");
+    if (action === "ready" && cur.delivery_type !== "pickup") throw errors.bad("readyPickupOnly");
 
     const to = rule.to;
     const note = opts.note?.trim() || null;
@@ -363,7 +369,7 @@ export async function transitionOrder(
       case "reject_payment":
         updated = await t.q1<OrderRow>(
           `UPDATE orders SET status = $2, payment_note = $3, updated_at = now() WHERE id = $1 RETURNING *`,
-          [orderId, to, note ?? "Chek tasdiqlanmadi"],
+          [orderId, to, note ?? "@receipt_rejected"],
         );
         break;
       case "complete":
@@ -378,9 +384,9 @@ export async function transitionOrder(
         const reason =
           note ??
           (action === "expire"
-            ? "Toʻlov muddati oʻtib ketdi"
+            ? "@expired"
             : action === "cancel_by_customer"
-              ? "Mijoz bekor qildi"
+              ? "@customer_cancel"
               : null);
         updated = await t.q1<OrderRow>(
           `UPDATE orders SET status = $2, cancel_reason = $3, stock_released = true, updated_at = now()

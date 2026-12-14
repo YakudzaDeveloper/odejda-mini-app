@@ -211,6 +211,168 @@ const PRODUCTS: DemoProduct[] = [
   },
 ];
 
+type Tr = Record<"kaa" | "ru" | "en", Record<string, string>>;
+
+const CATEGORY_I18N: Record<string, Tr> = {
+  Futbolkalar: { kaa: { name: "Futbolkalar" }, ru: { name: "Футболки" }, en: { name: "T-shirts" } },
+  "Xudi va svitshot": { kaa: { name: "Xudi hám svitshot" }, ru: { name: "Худи и свитшоты" }, en: { name: "Hoodies & sweatshirts" } },
+  Shimlar: { kaa: { name: "Shalbarlar" }, ru: { name: "Брюки и джинсы" }, en: { name: "Trousers & jeans" } },
+  "Koʻylaklar": { kaa: { name: "Kóylekler" }, ru: { name: "Платья" }, en: { name: "Dresses" } },
+  "Ustki kiyim": { kaa: { name: "Sırtqı kiyim" }, ru: { name: "Верхняя одежда" }, en: { name: "Outerwear" } },
+  Aksessuarlar: { kaa: { name: "Aksessuarlar" }, ru: { name: "Аксессуары" }, en: { name: "Accessories" } },
+};
+
+const TEE: Tr = {
+  kaa: {
+    title: "Oversize futbolka «Basic»",
+    description:
+      "Qalıń, jumsaq 100% paxta gezlemeden tigilgen erkin pishimdegi futbolka. Kúndelikli kiyiniw ushın ideal — juwılǵanda formasın joǵaltpaydı.\n\nGezleme: 100% paxta, 240 g/m²\nKútim: 30°C ta juwıw",
+  },
+  ru: {
+    title: "Футболка оверсайз «Basic»",
+    description:
+      "Футболка свободного кроя из плотного мягкого хлопка. Идеальна на каждый день — не теряет форму после стирки.\n\nСостав: 100% хлопок, 240 г/м²\nУход: стирка при 30°C",
+  },
+  en: {
+    title: "Oversized T-shirt “Basic”",
+    description:
+      "A relaxed-fit tee made of thick, soft 100% cotton. Perfect for everyday wear — keeps its shape after washing.\n\nFabric: 100% cotton, 240 g/m²\nCare: machine wash at 30°C",
+  },
+};
+
+const PRODUCT_I18N: Record<string, Tr> = {
+  "tee-black": TEE,
+  "tee-white": TEE,
+  "hoodie-beige": {
+    kaa: {
+      title: "Xudi «Urban» flis",
+      description:
+        "Ishi jumsaq flisli jılı xudi. Kenguru qaltası, qalıń kapyushon hám manjetler. Gúz-qıs máwsimi ushın eń qolaylı tańlaw.\n\nGezleme: 80% paxta, 20% poliester",
+    },
+    ru: {
+      title: "Худи «Urban» с флисом",
+      description:
+        "Тёплое худи с мягким флисом внутри. Карман-кенгуру, плотный капюшон и манжеты. Лучший выбор на осень и зиму.\n\nСостав: 80% хлопок, 20% полиэстер",
+    },
+    en: {
+      title: "“Urban” fleece hoodie",
+      description:
+        "A warm hoodie with a soft fleece lining. Kangaroo pocket, thick hood and cuffs. The coziest choice for autumn and winter.\n\nFabric: 80% cotton, 20% polyester",
+    },
+  },
+  "sweat-grey": {
+    kaa: {
+      title: "Svitshot «Classic»",
+      description: "Klassik pishimdegi svitshot. Ofis hám kúndelikli stilge birdey sáykes keledi.\n\nGezleme: 70% paxta, 30% poliester",
+    },
+    ru: {
+      title: "Свитшот «Classic»",
+      description: "Свитшот классического кроя. Одинаково подходит для офиса и на каждый день.\n\nСостав: 70% хлопок, 30% полиэстер",
+    },
+    en: {
+      title: "“Classic” sweatshirt",
+      description: "A sweatshirt with a classic fit. Works equally well for the office and everyday wear.\n\nFabric: 70% cotton, 30% polyester",
+    },
+  },
+  "jeans-blue": {
+    kaa: {
+      title: "Mom jinsı",
+      description: "Biyik belli, erkin pishimdegi denim shalbar. Hár qanday futbolka hám svitshot menen ańsat úylesedi.\n\nGezleme: 100% paxta denim",
+    },
+    ru: {
+      title: "Джинсы mom",
+      description: "Джинсы свободного кроя с высокой посадкой. Легко сочетаются с любой футболкой и свитшотом.\n\nСостав: 100% хлопок (деним)",
+    },
+    en: { title: "Mom jeans", description: "High-waisted, relaxed-fit denim. Easy to pair with any tee or sweatshirt.\n\nFabric: 100% cotton denim" },
+  },
+  "trousers-black": {
+    kaa: {
+      title: "Klassik shalbar «Office»",
+      description: "Tuwrı pishimdegi klassik shalbar. Ofis hám is-sharalar ushın.\n\nGezleme: 65% poliester, 35% viskoza",
+    },
+    ru: {
+      title: "Классические брюки «Office»",
+      description: "Классические брюки прямого кроя. Для офиса и мероприятий.\n\nСостав: 65% полиэстер, 35% вискоза",
+    },
+    en: {
+      title: "“Office” classic trousers",
+      description: "Straight-cut classic trousers for the office and special occasions.\n\nFabric: 65% polyester, 35% viscose",
+    },
+  },
+  "dress-bordo": {
+    kaa: {
+      title: "Midi kóylek «Satin»",
+      description: "Atlas gezlemeden tigilgen nápis midi kóylek. Bayram hám keshki is-sharalar ushın.\n\nGezleme: 97% poliester, 3% elastan",
+    },
+    ru: {
+      title: "Платье миди «Satin»",
+      description: "Изящное платье миди из атласа. Для праздников и вечерних мероприятий.\n\nСостав: 97% полиэстер, 3% эластан",
+    },
+    en: { title: "“Satin” midi dress", description: "An elegant satin midi dress for celebrations and evening events.\n\nFabric: 97% polyester, 3% elastane" },
+  },
+  "puffer-navy": {
+    kaa: {
+      title: "Kurtka-puxovik «Nord»",
+      description:
+        "Jeńil, biraq júdá jılı qısqı kurtka. Samal hám ızǵardan qorǵaydı, −20°C qa shekem sáykes.\n\nToltırıwshı: ekopux\nSırtqı gezleme: suw ótkermeytuǵın neylon",
+    },
+    ru: {
+      title: "Пуховик «Nord»",
+      description:
+        "Лёгкая, но очень тёплая зимняя куртка. Защищает от ветра и влаги, подходит до −20°C.\n\nУтеплитель: экопух\nВерх: водоотталкивающий нейлон",
+    },
+    en: {
+      title: "“Nord” puffer jacket",
+      description:
+        "A light yet very warm winter jacket. Protects from wind and moisture, suitable down to −20°C.\n\nFill: eco-down\nShell: water-repellent nylon",
+    },
+  },
+  "trench-beige": {
+    kaa: { title: "Trench palto", description: "Klassik trench palto — gúz hám báhár ushın nápis tańlaw. Belbaw menen.\n\nGezleme: 100% paxta gabardin" },
+    ru: { title: "Тренч", description: "Классический тренч — элегантный выбор на осень и весну. С поясом.\n\nСостав: 100% хлопок (габардин)" },
+    en: { title: "Trench coat", description: "A classic trench coat — an elegant choice for autumn and spring. Comes with a belt.\n\nFabric: 100% cotton gabardine" },
+  },
+  "cap-black": {
+    kaa: { title: "Kepka «Logo»", description: "Artqı bólimi sazlanatuǵın paxta kepka. Barlıq ólshemlerge sáykes." },
+    ru: { title: "Кепка «Logo»", description: "Хлопковая кепка с регулируемой застёжкой сзади. Подходит на любой размер." },
+    en: { title: "“Logo” cap", description: "A cotton cap with an adjustable back strap. One size fits all." },
+  },
+  "bag-beige": {
+    kaa: { title: "Shopper sumka", description: "Bekkem kanvas gezlemeden keń shopper sumka. Ishki qaltası bar." },
+    ru: { title: "Сумка-шоппер", description: "Вместительный шоппер из прочного канваса. Есть внутренний карман." },
+    en: { title: "Shopper tote bag", description: "A roomy shopper made of durable canvas, with an inner pocket." },
+  },
+};
+
+const BANNER_I18N: Record<string, Tr> = {
+  "/demo/banner-winter.svg": {
+    kaa: { title: "Qısqı kolleksiya", subtitle: "Sırtqı kiyimlerge 20% ke shekem shegirme" },
+    ru: { title: "Зимняя коллекция", subtitle: "Скидки до 20% на верхнюю одежду" },
+    en: { title: "Winter collection", subtitle: "Up to 20% off outerwear" },
+  },
+  "/demo/banner-new.svg": {
+    kaa: { title: "Jańa kelgenler", subtitle: "Hár kúni jańa modeller" },
+    ru: { title: "Новинки", subtitle: "Новые модели каждый день" },
+    en: { title: "New arrivals", subtitle: "New styles every day" },
+  },
+};
+
+/** Namuna ma'lumotlarga tarjimalarni qo'shish (eski bazalar uchun ham, idempotent) */
+export async function applyDemoTranslations(): Promise<void> {
+  for (const [name, tr] of Object.entries(CATEGORY_I18N)) {
+    await rawQuery("UPDATE categories SET i18n = $2::jsonb WHERE is_demo AND name = $1 AND i18n = '{}'::jsonb", [name, JSON.stringify(tr)]);
+  }
+  for (const [key, tr] of Object.entries(PRODUCT_I18N)) {
+    await rawQuery(
+      "UPDATE products SET i18n = $2::jsonb WHERE is_demo AND images->0->>'url' = $1 AND i18n = '{}'::jsonb",
+      [`/demo/${key}.svg`, JSON.stringify(tr)],
+    );
+  }
+  for (const [url, tr] of Object.entries(BANNER_I18N)) {
+    await rawQuery("UPDATE banners SET i18n = $2::jsonb WHERE is_demo AND image->>'url' = $1 AND i18n = '{}'::jsonb", [url, JSON.stringify(tr)]);
+  }
+}
+
 export async function seedDemoIfEmpty(): Promise<void> {
   const flag = await rawQuery<{ value: string }>("SELECT value FROM app_meta WHERE key = 'demo_seeded'");
   if (flag.length) return;
@@ -290,5 +452,6 @@ export async function seedDemoIfEmpty(): Promise<void> {
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
     [Date.now().toString(36)],
   );
+  await applyDemoTranslations();
   console.log("[demo] namuna maʼlumotlar qoʻshildi");
 }

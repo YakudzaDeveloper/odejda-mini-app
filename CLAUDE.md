@@ -16,7 +16,7 @@
 | Production URL | https://odejda-mini-app-seven.vercel.app |
 | Telegram bot | [@odejda_newbot](https://t.me/odejda_newbot) |
 | GitHub | `YakudzaDeveloper/odejda-mini-app`, work branch `claude/fervent-fermi-lfjtvf` |
-| Language | UI and bot texts are **Uzbek (Latin)** only. Use `ʻ` (U+02BB) in oʻ/gʻ and `ʼ` for tutuq belgisi. |
+| Languages | 4 UI/bot languages: **Uzbek (Latin, default)**, **Karakalpak (Latin 2016)**, **Russian**, **English**. Users switch in Profile → Til (first open shows a picker). Uzbek: use `ʻ` (U+02BB) in oʻ/gʻ and `ʼ` for tutuq belgisi. Karakalpak texts follow the `qaraqalpaq-tili` skill rules. |
 
 ## Deploy (production)
 
@@ -72,6 +72,19 @@ npx vercel deploy --prod --yes --token "$VERCEL_TOKEN"
 - **Bot**: token saved encrypted in `app_config` (key `bot`) via `/setup` or Admin → Settings → Bot.
   `configureBot()` sets webhook (`/api/telegram/webhook`, secret header), menu button, commands, descriptions.
   Owner claim link: `t.me/<bot>?start=owner_<code>`; manager invites: `?start=inv_<code>`.
+- **i18n** (`src/lib/i18n/`): `ui/uz.ts` is the master dictionary (`Dict` type) — `kaa.ts`, `ru.ts`, `en.ts`
+  must match it (tsc enforces). Server texts (API errors, bot messages) in `i18n/server.ts`. Every new UI
+  string goes into **all 4** dictionaries.
+  - Client: `useT()` from `src/lib/client/lang.ts` → `t`, `money`, `date`, `title(p)`, `desc(p)`, `cat(c)`,
+    `st(settings, key)`, `color(name)`, `reason(token)`; `<Rich>` renders `{b}…{/b}` / `{key}` templates.
+    Language store `useLang` (localStorage `odejda:lang`); `api()` sends `x-lang` header.
+  - Server: `ApiError` carries an error **key** (`errors.bad("phoneRequired")`), translated in `jsonError()`
+    by `x-lang`. Bot/notifications use `users.lang` (set via `POST /api/session {lang}`), fallback Telegram
+    `language_code`. Chat menu button/commands follow the user's language (`applyChatLang`).
+  - Content: base language is Uzbek; translations in `i18n jsonb` columns (products title/description,
+    categories name, banners title/subtitle) and `settings.i18n` (tagline, about, notes, address, hours,
+    size guide). Admin forms have a «Boshqa tillarda» editor (`TranslationsEditor` in `components/admin/bits.tsx`).
+    Empty translation → base text. System reasons are tokens (`@expired`, `@out_of_stock`, …) translated per reader.
 - **Orders**: `src/lib/server/orders.ts` (state machine, per-size stock reserved at creation, restored on cancel;
   promo codes; card-transfer payment with receipt). Telegram notifications + inline admin buttons:
   `src/lib/server/notify.ts`, callbacks handled in `src/lib/server/bot.ts`.
@@ -94,5 +107,7 @@ npx next build && npx next start -p 3000 &
 SHOTS_DIR=/tmp/shots node tests/e2e.cjs
 ```
 
-The E2E test drives setup → owner claim → admin settings/product → customer purchase → receipt →
-admin confirms via Telegram callback → completion → review, and saves screenshots.
+The E2E test drives setup → owner claim → first-run language picker → admin settings/product → customer
+purchase → receipt → admin confirms via Telegram callback → completion → review → admin product translations →
+Russian customer (bot + UI + API errors + order notifications) → switching to Karakalpak and English, and saves
+screenshots (45 checks).

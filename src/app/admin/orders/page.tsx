@@ -10,14 +10,9 @@ import { markReplace } from "@/components/telegram/AppRoot";
 import { AdminHeader } from "@/components/admin/bits";
 import { OrderCard } from "@/components/shop/OrderBits";
 import { Chip, EmptyState, Skeleton } from "@/components/ui/misc";
+import { useT } from "@/lib/client/lang";
 
-const GROUPS = [
-  { id: "new", label: "Yangi" },
-  { id: "active", label: "Jarayonda" },
-  { id: "done", label: "Yakunlangan" },
-  { id: "cancelled", label: "Bekor" },
-  { id: "all", label: "Hammasi" },
-];
+const GROUPS = [{ id: "new" }, { id: "active" }, { id: "done" }, { id: "cancelled" }, { id: "all" }];
 
 export default function AdminOrdersPage() {
   const router = useRouter();
@@ -25,9 +20,11 @@ export default function AdminOrdersPage() {
   const group = params.get("group") ?? "new";
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
+  const { t } = useT();
+  const o = t.admin.orders;
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(q.trim()), 300);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => setDebounced(q.trim()), 300);
+    return () => clearTimeout(id);
   }, [q]);
   const key = `/api/admin/orders?group=${debounced ? "all" : group}${debounced ? `&q=${encodeURIComponent(debounced)}` : ""}`;
   const { data, isLoading } = useSWR<{ orders: Order[]; counts: Record<string, number> }>(key, fetcher, {
@@ -37,14 +34,14 @@ export default function AdminOrdersPage() {
 
   return (
     <main className="page">
-      <AdminHeader title="Buyurtmalar" />
+      <AdminHeader title={o.title} />
       <div className="px-4">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-faint" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Raqam, ism yoki telefon"
+            placeholder={o.search}
             className="h-11 w-full rounded-2xl bg-bg2 pr-4 pl-10 text-[16px] outline-none placeholder:text-faint"
           />
         </div>
@@ -60,7 +57,7 @@ export default function AdminOrdersPage() {
                 router.replace(`/admin/orders?group=${g.id}`, { scroll: false });
               }}
             >
-              {g.label}
+              {o.groups[g.id]}
               {!!data?.counts[g.id] && g.id !== "all" && g.id !== "done" && g.id !== "cancelled" && (
                 <span
                   className={`rounded-full px-1.5 text-[11px] leading-5 font-bold ${group === g.id ? "bg-accent-fg/20" : "bg-sale text-white"}`}
@@ -76,12 +73,12 @@ export default function AdminOrdersPage() {
         {isLoading && !data ? (
           Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[124px]" />)
         ) : data?.orders.length ? (
-          data.orders.map((o) => <OrderCard key={o.id} order={o} href={`/admin/orders/${o.id}`} />)
+          data.orders.map((x) => <OrderCard key={x.id} order={x} href={`/admin/orders/${x.id}`} />)
         ) : (
           <EmptyState
             icon={<Inbox className="size-9" strokeWidth={1.5} />}
-            title={debounced ? "Hech narsa topilmadi" : "Buyurtmalar yoʻq"}
-            text={debounced ? "Boshqa soʻz bilan qidirib koʻring." : "Yangi buyurtmalar kelganda shu yerda va Telegram'da koʻrinadi."}
+            title={debounced ? o.notFoundTitle : o.emptyTitle}
+            text={debounced ? o.notFoundText : o.emptyText}
           />
         )}
       </div>

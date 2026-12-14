@@ -9,11 +9,11 @@ export const PUT = api(async (req, ctx: Ctx) => {
   await requireAdmin(req);
   const id = Number((await ctx.params).id);
   const parsed = PromoSchema.safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad(parsed.error.issues[0]?.message ?? "Maʼlumotlar notoʻgʻri.");
+  if (!parsed.success) throw errors.fromZod(parsed.error);
   const p = parsed.data;
-  if (p.kind === "percent" && p.value > 100) throw errors.bad("Foiz 100 dan oshmasligi kerak.");
+  if (p.kind === "percent" && p.value > 100) throw errors.bad("percentMax");
   const dup = await q1("SELECT 1 FROM promo_codes WHERE code = $1 AND id <> $2", [p.code.toUpperCase(), id]);
-  if (dup) throw errors.bad("Bunday promokod allaqachon mavjud.");
+  if (dup) throw errors.bad("promoExists");
   await q(
     `UPDATE promo_codes SET code = $2, kind = $3, value = $4, min_total = $5, max_uses = $6, per_user_limit = $7,
        expires_at = $8, is_active = $9 WHERE id = $1`,

@@ -9,7 +9,7 @@ type Ctx = RouteContext<"/api/admin/reviews/[id]">;
 export const PATCH = api(async (req, ctx: Ctx) => {
   await requireAdmin(req);
   const parsed = z.object({ isHidden: z.boolean() }).safeParse(await readJson(req));
-  if (!parsed.success) throw errors.bad("Notoʻgʻri soʻrov.");
+  if (!parsed.success) throw errors.bad("badRequest");
   const row = await q1<{ product_id: number }>(
     "UPDATE reviews SET is_hidden = $2 WHERE id = $1 RETURNING product_id",
     [Number((await ctx.params).id), parsed.data.isHidden],

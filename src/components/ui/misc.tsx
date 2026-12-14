@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight, LoaderCircle, Minus, Plus } from "lucide-react";
-import { formatMoney } from "@/lib/shared";
+import { useT } from "@/lib/client/lang";
 import { haptic } from "@/lib/client/tg";
 
 export function Spinner({ className = "" }: { className?: string }) {
@@ -134,11 +134,12 @@ export function Stepper({
   size?: "sm" | "md";
 }) {
   const s = size === "sm" ? "size-8" : "size-9";
+  const { t } = useT();
   return (
     <div className="inline-flex items-center rounded-full bg-bg2 p-0.5">
       <button
         type="button"
-        aria-label="Kamaytirish"
+        aria-label={t.common.decrease}
         className={`pressable flex ${s} items-center justify-center rounded-full disabled:opacity-35`}
         disabled={value <= min}
         onClick={() => onChange(value - 1)}
@@ -148,7 +149,7 @@ export function Stepper({
       <span className="min-w-7 text-center text-[15px] font-semibold tabular">{value}</span>
       <button
         type="button"
-        aria-label="Koʻpaytirish"
+        aria-label={t.common.increase}
         className={`pressable flex ${s} items-center justify-center rounded-full disabled:opacity-35`}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
@@ -168,10 +169,11 @@ export function SectionTitle({ title, action }: { title: ReactNode; action?: Rea
   );
 }
 
-export function SeeAll({ href, label = "Barchasi" }: { href: string; label?: string }) {
+export function SeeAll({ href, label }: { href: string; label?: string }) {
+  const { t } = useT();
   return (
     <Link href={href} className="flex items-center gap-0.5 text-[14px] font-medium text-muted pressable">
-      {label}
+      {label ?? t.common.all}
       <ChevronRight className="size-4" />
     </Link>
   );
@@ -283,10 +285,11 @@ export function Price({
   const main = size === "lg" ? "text-[24px]" : size === "sm" ? "text-[15px]" : "text-[16px]";
   const oldCls = size === "lg" ? "text-[15px]" : "text-[13px]";
   const onSale = !!old && old > value;
+  const { money } = useT();
   return (
     <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 ${className}`}>
-      <span className={`${main} font-bold tracking-[-0.01em] tabular ${onSale ? "text-sale" : ""}`}>{formatMoney(value)}</span>
-      {onSale && <span className={`${oldCls} text-faint line-through tabular`}>{formatMoney(old!)}</span>}
+      <span className={`${main} font-bold tracking-[-0.01em] tabular ${onSale ? "text-sale" : ""}`}>{money(value)}</span>
+      {onSale && <span className={`${oldCls} text-faint line-through tabular`}>{money(old!)}</span>}
     </div>
   );
 }
@@ -328,8 +331,9 @@ export function Row({ label, value, strong }: { label: ReactNode; value: ReactNo
 }
 
 export function StarRating({ value, size = 14 }: { value: number; size?: number }) {
+  const { t } = useT();
   return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`${value} yulduz`}>
+    <span className="inline-flex items-center gap-0.5" aria-label={t.common.stars(value)}>
       {[1, 2, 3, 4, 5].map((i) => {
         const fill = Math.max(0, Math.min(1, value - i + 1));
         return (

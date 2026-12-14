@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CircleCheck, CreditCard, LocateFixed, MapPin, Smartphone, Store, Truck } from "lucide-react";
-import { computeDelivery, formatMoney, normalizePhone } from "@/lib/shared";
+import { computeDelivery, normalizePhone } from "@/lib/shared";
+import { useT } from "@/lib/client/lang";
 import type { DeliveryType, Order } from "@/lib/types";
 import { useCartLines } from "@/lib/client/cart";
 import { toast, useCart, useCatalog, useCatalogView, useSession } from "@/lib/client/store";
@@ -39,6 +40,7 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const filled = useRef(false);
   const done = useRef(false);
+  const { t, money: formatMoney, st } = useT();
 
   // Avvalgi ma'lumotlarni to'ldirish
   useEffect(() => {
@@ -92,11 +94,11 @@ export default function CheckoutPage() {
     return (
       <EmptyState
         icon={<Smartphone className="size-9" strokeWidth={1.5} />}
-        title="Telegram orqali oching"
-        text="Buyurtma berish uchun doʻkonni Telegram botimiz orqali oching."
+        title={t.common.openInTelegram}
+        text={t.checkout.telegramOnly}
         action={
           catalog?.bot.username ? (
-            <Button onClick={() => window.open(`https://t.me/${catalog.bot.username}`, "_blank")}>Botga oʻtish</Button>
+            <Button onClick={() => window.open(`https://t.me/${catalog.bot.username}`, "_blank")}>{t.common.toBot}</Button>
           ) : undefined
         }
       />
@@ -114,9 +116,9 @@ export default function CheckoutPage() {
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (name.trim().length < 2) e.name = "Ismingizni kiriting";
-    if (!normalizePhone(phone) || phone.replace(/\D/g, "").length < 12) e.phone = "Telefon raqamni toʻliq kiriting";
-    if (delivery === "courier" && !address.trim() && !location) e.address = "Manzilni yozing yoki lokatsiya yuboring";
+    if (name.trim().length < 2) e.name = t.checkout.errName;
+    if (!normalizePhone(phone) || phone.replace(/\D/g, "").length < 12) e.phone = t.checkout.errPhone;
+    if (delivery === "courier" && !address.trim() && !location) e.address = t.checkout.errAddress;
     setErrors(e);
     if (Object.keys(e).length) {
       haptic.error();
@@ -130,7 +132,7 @@ export default function CheckoutPage() {
   const submit = async () => {
     if (submitting) return;
     if (belowMin) {
-      toast.error(`Minimal buyurtma — ${formatMoney(settings.minOrder)}`);
+      toast.error(t.checkout.minOrder(formatMoney(settings.minOrder)));
       return;
     }
     if (!validate()) return;
@@ -159,7 +161,7 @@ export default function CheckoutPage() {
       router.replace(`/orders/${res.order.id}?new=1`);
     } catch (err) {
       if (err instanceof ApiClientError && err.code === "CONFLICT") useCatalog.getState().load({ fresh: true });
-      if (err instanceof ApiClientError && /promokod/i.test(err.message)) useCart.getState().setPromo(null);
+      if (err instanceof ApiClientError && err.key?.startsWith("promo")) useCart.getState().setPromo(null);
       toast.error(errorMessage(err));
       setSubmitting(false);
     }
@@ -167,31 +169,31 @@ export default function CheckoutPage() {
 
   const options = [
     ...(settings.courierEnabled
-      ? [{ value: "courier" as const, label: <span className="flex items-center gap-1.5"><Truck className="size-4" />Yetkazib berish</span> }]
+      ? [{ value: "courier" as const, label: <span className="flex items-center gap-1.5"><Truck className="size-4" />{t.checkout.delivery}</span> }]
       : []),
     ...(settings.pickupEnabled
-      ? [{ value: "pickup" as const, label: <span className="flex items-center gap-1.5"><Store className="size-4" />Olib ketish</span> }]
+      ? [{ value: "pickup" as const, label: <span className="flex items-center gap-1.5"><Store className="size-4" />{t.checkout.pickup}</span> }]
       : []),
   ];
 
   return (
     <main className="page mx-auto max-w-[640px] pb-6">
-      <h1 className="px-4 pt-4 pb-4 text-[26px] font-extrabold tracking-[-0.02em]">Rasmiylashtirish</h1>
+      <h1 className="px-4 pt-4 pb-4 text-[26px] font-extrabold tracking-[-0.02em]">{t.checkout.title}</h1>
 
       <section className="space-y-3 px-4">
-        <h2 className="text-[17px] font-bold">Qabul qiluvchi</h2>
-        <Field label="Ism va familiya" error={errors.name}>
+        <h2 className="text-[17px] font-bold">{t.checkout.recipient}</h2>
+        <Field label={t.checkout.fullName} error={errors.name}>
           <Input
             id="f-name"
             value={name}
             autoComplete="name"
             invalid={!!errors.name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Masalan: Aziza Karimova"
+            placeholder={t.checkout.namePlaceholder}
           />
         </Field>
         <Field
-          label="Telefon raqam"
+          label={t.checkout.phone}
           error={errors.phone}
           right={
             <button
@@ -207,7 +209,7 @@ export default function CheckoutPage() {
               }}
             >
               <Smartphone className="size-3.5" />
-              Telegram raqamim
+              {t.checkout.myPhone}
             </button>
           }
         >
@@ -218,18 +220,18 @@ export default function CheckoutPage() {
       </section>
 
       <section className="mt-7 space-y-3 px-4">
-        <h2 className="text-[17px] font-bold">Qabul qilish usuli</h2>
+        <h2 className="text-[17px] font-bold">{t.checkout.method}</h2>
         {options.length > 1 && <Segmented value={delivery} onChange={setDelivery} options={options} />}
         {delivery === "courier" ? (
           <div className="space-y-3 animate-fade-in">
-            <Field label="Manzil" error={errors.address} hint={settings.deliveryNote}>
+            <Field label={t.checkout.address} error={errors.address} hint={st(settings, "deliveryNote")}>
               <Textarea
                 id="f-address"
                 value={address}
                 invalid={!!errors.address}
                 rows={2}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Tuman, koʻcha, uy, xonadon, moʻljal"
+                placeholder={t.checkout.addressPlaceholder}
               />
             </Field>
             <button
@@ -239,7 +241,7 @@ export default function CheckoutPage() {
                 setLocating(true);
                 const res = await getLocation();
                 setLocating(false);
-                if ("error" in res) toast.error(res.error);
+                if ("error" in res) toast.error(t.location[res.error]);
                 else {
                   setLocation(res);
                   setErrors((e) => ({ ...e, address: "" }));
@@ -255,19 +257,21 @@ export default function CheckoutPage() {
               ) : (
                 <LocateFixed className="size-5" />
               )}
-              {location ? "Lokatsiya qoʻshildi" : "Joylashuvimni yuborish"}
+              {location ? t.checkout.locationAdded : t.checkout.sendLocation}
             </button>
           </div>
         ) : (
           <div className="flex gap-3 rounded-2xl bg-bg2 p-4 animate-fade-in">
             <MapPin className="mt-0.5 size-5 shrink-0" />
             <div className="text-[14px] leading-snug">
-              <div className="font-semibold">{settings.pickupAddress || settings.address || "Doʻkon manzili"}</div>
-              {settings.workingHours && <div className="mt-0.5 text-muted">Ish vaqti: {settings.workingHours}</div>}
-              {settings.pickupNote && <div className="mt-0.5 text-muted">{settings.pickupNote}</div>}
+              <div className="font-semibold">{settings.pickupAddress || st(settings, "address") || t.checkout.storeAddress}</div>
+              {settings.workingHours && (
+                <div className="mt-0.5 text-muted">{t.checkout.workingHours(st(settings, "workingHours"))}</div>
+              )}
+              {settings.pickupNote && <div className="mt-0.5 text-muted">{st(settings, "pickupNote")}</div>}
               {settings.mapUrl && (
                 <a href={settings.mapUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-block font-semibold underline">
-                  Xaritada ochish
+                  {t.checkout.openMap}
                 </a>
               )}
             </div>
@@ -276,28 +280,26 @@ export default function CheckoutPage() {
       </section>
 
       <section className="mt-7 space-y-3 px-4">
-        <h2 className="text-[17px] font-bold">Toʻlov usuli</h2>
+        <h2 className="text-[17px] font-bold">{t.checkout.paymentMethod}</h2>
         <div className="flex gap-3 rounded-2xl border-2 border-text p-4">
           <CreditCard className="mt-0.5 size-5 shrink-0" />
           <div className="text-[14px] leading-snug">
-            <div className="font-semibold">Kartaga oʻtkazma</div>
-            <div className="mt-0.5 text-muted">
-              Buyurtmadan soʻng karta raqami koʻrsatiladi. Pulni oʻtkazib, chek rasmini yuklaysiz — biz tekshirib tasdiqlaymiz.
-            </div>
+            <div className="font-semibold">{t.checkout.cardTransfer}</div>
+            <div className="mt-0.5 text-muted">{t.checkout.cardTransferText}</div>
           </div>
         </div>
-        <Field label="Izoh (ixtiyoriy)">
+        <Field label={t.checkout.comment}>
           <Textarea
             value={comment}
             rows={2}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Masalan: qoʻngʻiroq qilmasdan oldin yozing"
+            placeholder={t.checkout.commentPlaceholder}
           />
         </Field>
       </section>
 
       <section className="mt-7 px-4">
-        <h2 className="mb-3 text-[17px] font-bold">Buyurtmangiz</h2>
+        <h2 className="mb-3 text-[17px] font-bold">{t.checkout.yourOrder}</h2>
         <div className="rounded-2xl bg-bg2 p-4">
           <div className="scrollbar-none -mx-1 mb-3 flex gap-2 overflow-x-auto px-1">
             {cart.valid.map((l) => (
@@ -311,28 +313,28 @@ export default function CheckoutPage() {
               </div>
             ))}
           </div>
-          <Row label={`Mahsulotlar (${cart.count} ta)`} value={formatMoney(cart.subtotal)} />
+          <Row label={t.cart.itemsRow(cart.count)} value={formatMoney(cart.subtotal)} />
           {promoDiscount > 0 && (
-            <Row label={`Promokod (${promo?.code})`} value={<span className="text-success">−{formatMoney(promoDiscount)}</span>} />
+            <Row label={t.cart.promoRow(promo?.code ?? "")} value={<span className="text-success">−{formatMoney(promoDiscount)}</span>} />
           )}
           {delivery === "courier" && (
             <Row
-              label="Yetkazib berish"
-              value={deliveryFee > 0 ? formatMoney(deliveryFee) : <span className="text-success">Bepul</span>}
+              label={t.cart.deliveryRow}
+              value={deliveryFee > 0 ? formatMoney(deliveryFee) : <span className="text-success">{t.common.free}</span>}
             />
           )}
           <div className="my-2 border-t border-line" />
-          <Row label="Jami" value={formatMoney(total)} strong />
+          <Row label={t.cart.total} value={formatMoney(total)} strong />
           {belowMin && (
-            <p className="mt-2 text-[13px] text-danger">Minimal buyurtma summasi — {formatMoney(settings.minOrder)}</p>
+            <p className="mt-2 text-[13px] text-danger">{t.checkout.minOrder(formatMoney(settings.minOrder))}</p>
           )}
         </div>
         <p className="mt-3 px-1 text-[12.5px] leading-snug text-faint">
-          «Buyurtma berish» tugmasini bosib, buyurtma tafsilotlari toʻgʻri ekanini tasdiqlaysiz.
+          {t.checkout.agree}
         </p>
       </section>
 
-      <MainButton text={`Buyurtma berish · ${formatMoney(total)}`} onClick={submit} loading={submitting} disabled={belowMin} />
+      <MainButton text={t.checkout.placeOrder(formatMoney(total))} onClick={submit} loading={submitting} disabled={belowMin} />
     </main>
   );
 }

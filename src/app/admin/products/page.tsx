@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Plus, Search, Shirt } from "lucide-react";
 import type { Product } from "@/lib/types";
-import { formatMoney, normalizeText, totalStock } from "@/lib/shared";
+import { normalizeText, totalStock } from "@/lib/shared";
+import { useT } from "@/lib/client/lang";
 import { fetcher } from "@/lib/client/api";
 import { useCatalog } from "@/lib/client/store";
 import { markReplace } from "@/components/telegram/AppRoot";
@@ -16,14 +17,7 @@ import { Badge, Chip, EmptyState, Skeleton } from "@/components/ui/misc";
 
 type AdminProduct = Product & { isActive: boolean };
 
-const FILTERS = [
-  { id: "all", label: "Hammasi" },
-  { id: "active", label: "Sotuvda" },
-  { id: "hidden", label: "Yashirin" },
-  { id: "low", label: "Kam qolgan" },
-  { id: "out", label: "Tugagan" },
-  { id: "demo", label: "Namuna" },
-];
+const FILTERS = [{ id: "all" }, { id: "active" }, { id: "hidden" }, { id: "low" }, { id: "out" }, { id: "demo" }];
 
 export default function AdminProductsPage() {
   const router = useRouter();
@@ -32,6 +26,8 @@ export default function AdminProductsPage() {
   const [q, setQ] = useState("");
   const low = useCatalog((s) => s.catalog?.settings.lowStockThreshold ?? 3);
   const { data, isLoading } = useSWR<{ products: AdminProduct[] }>("/api/admin/products", fetcher);
+  const { t, money: formatMoney, color } = useT();
+  const pt = t.admin.products;
 
   const list = useMemo(() => {
     const tokens = normalizeText(q).split(" ").filter(Boolean);
@@ -42,7 +38,12 @@ export default function AdminProductsPage() {
       if (filter === "low" && !(p.variants.some((v) => v.stock > 0 && v.stock <= low))) return false;
       if (filter === "out" && stock > 0) return false;
       if (filter === "demo" && !p.isDemo) return false;
-      if (tokens.length && !tokens.every((t) => normalizeText(`${p.title} ${p.colorName ?? ""}`).includes(t))) return false;
+      if (tokens.length) {
+        const text = normalizeText(
+          [p.title, ...Object.values(p.i18n ?? {}).map((x) => x?.title), p.colorName].filter(Boolean).join(" "),
+        );
+        if (!tokens.every((tok) => text.includes(tok))) return false;
+      }
       return true;
     });
   }, [data, q, filter, low]);
@@ -52,15 +53,15 @@ export default function AdminProductsPage() {
   return (
     <main className="page">
       <AdminHeader
-        title="Mahsulotlar"
-        subtitle={data ? `${data.products.filter((p) => !p.isDemo).length} ta mahsulot` : undefined}
+        title={pt.title}
+        subtitle={data ? pt.count(data.products.filter((p) => !p.isDemo).length) : undefined}
         action={
           <Link
             href="/admin/products/new"
             className="pressable flex h-11 items-center gap-1.5 rounded-2xl bg-accent px-4 text-[15px] font-semibold text-accent-fg"
           >
             <Plus className="size-5" />
-            Qoʻshish
+            {t.common.add}
           </Link>
         }
       />
@@ -70,7 +71,7 @@ export default function AdminProductsPage() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Mahsulot nomi"
+            placeholder={pt.search}
             className="h-11 w-full rounded-2xl bg-bg2 pr-4 pl-10 text-[16px] outline-none placeholder:text-faint"
           />
         </div>
@@ -85,7 +86,7 @@ export default function AdminProductsPage() {
               router.replace(`/admin/products${f.id === "all" ? "" : `?filter=${f.id}`}`, { scroll: false });
             }}
           >
-            {f.label}
+            {pt.filters[f.id]}
           </Chip>
         ))}
       </div>
@@ -109,17 +110,17 @@ export default function AdminProductsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="line-clamp-2 text-[14.5px] leading-snug font-medium">
                         {p.title}
-                        {p.colorName ? <span className="text-muted">, {p.colorName.toLowerCase()}</span> : null}
+                        {p.colorName ? <span className="text-muted">, {color(p.colorName).toLowerCase()}</span> : null}
                       </div>
                       <div className="mt-0.5 text-[14px] font-semibold tabular">{formatMoney(p.price)}</div>
                       <div className="mt-1.5 flex flex-wrap gap-1">
-                        {!p.isActive && <Badge>Yashirin</Badge>}
-                        {p.isDemo && <Badge tone="warning">Namuna</Badge>}
+                        {!p.isActive && <Badge>{t.common.hidden}</Badge>}
+                        {p.isDemo && <Badge tone="warning">{t.common.demo}</Badge>}
                         {stock === 0 ? (
-                          <Badge tone="danger">Tugagan</Badge>
+                          <Badge tone="danger">{t.common.soldOut}</Badge>
                         ) : (
                           <Badge tone={p.variants.some((v) => v.stock > 0 && v.stock <= low) ? "warning" : "neutral"}>
-                            {stock} dona
+                            {t.common.pcs(stock)}
                             {p.variants.length > 1 || p.variants[0]?.size
                               ? ` · ${p.variants.map((v) => `${v.size}:${v.stock}`).join(" ")}`
                               : ""}
@@ -135,12 +136,12 @@ export default function AdminProductsPage() {
         ) : (
           <EmptyState
             icon={<Shirt className="size-9" strokeWidth={1.5} />}
-            title={q || filter !== "all" ? "Hech narsa topilmadi" : "Hali mahsulot yoʻq"}
-            text={q || filter !== "all" ? undefined : "Birinchi mahsulotingizni qoʻshing — bu atigi 1 daqiqa."}
+            title={q || filter !== "all" ? t.catalog.notFoundTitle : pt.emptyTitle}
+            text={q || filter !== "all" ? undefined : pt.emptyText}
             action={
               !q && filter === "all" ? (
                 <Link href="/admin/products/new" className="pressable inline-flex h-11 items-center rounded-2xl bg-accent px-5 font-semibold text-accent-fg">
-                  Mahsulot qoʻshish
+                  {pt.addProduct}
                 </Link>
               ) : undefined
             }

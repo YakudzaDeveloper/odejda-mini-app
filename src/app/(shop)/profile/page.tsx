@@ -1,22 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Clock, Heart, Info, MapPin, Package, Phone, Ruler, Settings2, Truck } from "lucide-react";
+import { ChevronRight, Clock, Heart, Info, Languages, MapPin, Package, Phone, Ruler, Settings2, Truck } from "lucide-react";
 import { useCatalog, useFavorites, useSession } from "@/lib/client/store";
 import { inTelegram, openExternal, openTelegramChat, tg } from "@/lib/client/tg";
 import Link from "next/link";
 import { Sheet } from "@/components/ui/Sheet";
 import { Avatar, InstagramIcon, List, ListItem, TelegramIcon } from "@/components/ui/misc";
+import { LanguageSheet } from "@/components/shop/LanguageSheet";
+import { LANGS } from "@/lib/i18n";
+import { useT } from "@/lib/client/lang";
 
 export default function ProfilePage() {
   const session = useSession((s) => s.session);
   const settings = useCatalog((s) => s.catalog?.settings);
   const favCount = useFavorites((s) => s.ids.length);
   const [guide, setGuide] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const { t, lang, st } = useT();
   const u = tg()?.initDataUnsafe.user;
   const name = session
     ? [session.user.firstName, session.user.lastName].filter(Boolean).join(" ")
-    : [u?.first_name, u?.last_name].filter(Boolean).join(" ") || "Mehmon";
+    : [u?.first_name, u?.last_name].filter(Boolean).join(" ") || t.profile.guest;
   const username = session?.user.username ?? u?.username;
   const photo = session?.user.photoUrl ?? u?.photo_url;
 
@@ -29,7 +34,7 @@ export default function ProfilePage() {
           {username ? (
             <p className="text-[14px] text-muted">@{username}</p>
           ) : !inTelegram() ? (
-            <p className="text-[14px] text-muted">Telegram orqali oching</p>
+            <p className="text-[14px] text-muted">{t.common.openInTelegram}</p>
           ) : null}
         </div>
       </div>
@@ -43,8 +48,8 @@ export default function ProfilePage() {
             <Settings2 className="size-5" />
           </span>
           <div className="flex-1">
-            <div className="text-[16px] font-bold">Admin panel</div>
-            <div className="text-[13px] opacity-75">Buyurtmalar, mahsulotlar va sozlamalar</div>
+            <div className="text-[16px] font-bold">{t.profile.adminPanel}</div>
+            <div className="text-[13px] opacity-75">{t.profile.adminPanelSub}</div>
           </div>
           <ChevronRight className="size-5 opacity-70" />
         </Link>
@@ -54,27 +59,33 @@ export default function ProfilePage() {
         <List>
           <ListItem
             icon={<Package className="size-[18px]" />}
-            title="Buyurtmalarim"
+            title={t.profile.myOrders}
             href="/orders"
             value={session?.activeOrders ? <span className="rounded-full bg-sale px-2 py-0.5 text-[12px] font-bold text-white">{session.activeOrders}</span> : undefined}
           />
-          <ListItem icon={<Heart className="size-[18px]" />} title="Sevimlilar" href="/favorites" value={favCount || undefined} />
+          <ListItem icon={<Heart className="size-[18px]" />} title={t.profile.favorites} href="/favorites" value={favCount || undefined} />
+          <ListItem
+            icon={<Languages className="size-[18px]" />}
+            title={t.profile.language}
+            value={LANGS.find((l) => l.code === lang)?.name}
+            onClick={() => setLangOpen(true)}
+          />
         </List>
 
-        <List title="Maʼlumot">
-          <ListItem icon={<Truck className="size-[18px]" />} title="Yetkazib berish va toʻlov" href="/info#delivery" />
+        <List title={t.profile.info}>
+          <ListItem icon={<Truck className="size-[18px]" />} title={t.profile.deliveryPayment} href="/info#delivery" />
           {settings?.sizeGuide && (
-            <ListItem icon={<Ruler className="size-[18px]" />} title="Oʻlchamlar jadvali" onClick={() => setGuide(true)} />
+            <ListItem icon={<Ruler className="size-[18px]" />} title={t.profile.sizeGuide} onClick={() => setGuide(true)} />
           )}
-          <ListItem icon={<Info className="size-[18px]" />} title="Doʻkon haqida" href="/info" />
+          <ListItem icon={<Info className="size-[18px]" />} title={t.profile.about} href="/info" />
         </List>
 
         {settings && (settings.phone || settings.supportUsername || settings.instagram || settings.address) && (
-          <List title="Aloqa">
+          <List title={t.profile.contacts}>
             {settings.supportUsername && (
               <ListItem
                 icon={<TelegramIcon className="size-[18px]" />}
-                title="Telegram orqali yozish"
+                title={t.profile.writeTelegram}
                 subtitle={`@${settings.supportUsername}`}
                 onClick={() => openTelegramChat(settings.supportUsername)}
               />
@@ -82,7 +93,7 @@ export default function ProfilePage() {
             {settings.phone && (
               <ListItem
                 icon={<Phone className="size-[18px]" />}
-                title="Qoʻngʻiroq qilish"
+                title={t.profile.call}
                 subtitle={settings.phone}
                 onClick={() => openExternal(`tel:${settings.phone.replace(/[^\d+]/g, "")}`)}
               />
@@ -104,13 +115,13 @@ export default function ProfilePage() {
             {settings.address && (
               <ListItem
                 icon={<MapPin className="size-[18px]" />}
-                title="Manzil"
-                subtitle={settings.address}
+                title={t.profile.address}
+                subtitle={st(settings, "address")}
                 onClick={settings.mapUrl ? () => openExternal(settings.mapUrl) : undefined}
               />
             )}
             {settings.workingHours && (
-              <ListItem icon={<Clock className="size-[18px]" />} title="Ish vaqti" subtitle={settings.workingHours} chevron={false} />
+              <ListItem icon={<Clock className="size-[18px]" />} title={t.profile.hours} subtitle={st(settings, "workingHours")} chevron={false} />
             )}
           </List>
         )}
@@ -120,9 +131,10 @@ export default function ProfilePage() {
         {settings?.storeName ?? "Odejda"} · Telegram Mini App
       </p>
 
-      <Sheet open={guide} onClose={() => setGuide(false)} title="Oʻlchamlar jadvali">
-        <pre className="font-sans text-[15px] leading-relaxed whitespace-pre-wrap">{settings?.sizeGuide}</pre>
+      <Sheet open={guide} onClose={() => setGuide(false)} title={t.profile.sizeGuide}>
+        <pre className="font-sans text-[15px] leading-relaxed whitespace-pre-wrap">{st(settings, "sizeGuide")}</pre>
       </Sheet>
+      <LanguageSheet open={langOpen} onClose={() => setLangOpen(false)} />
     </main>
   );
 }

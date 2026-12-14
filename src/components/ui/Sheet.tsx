@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useT } from "@/lib/client/lang";
 
 /** Pastdan chiqadigan oyna (bottom sheet). Pastga tortib yopish mumkin. */
 export function Sheet({
@@ -25,6 +26,7 @@ export function Sheet({
   const [drag, setDrag] = useState(0);
   const startY = useRef<number | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const { t } = useT();
 
   useEffect(() => {
     if (open) {
@@ -91,7 +93,7 @@ export function Sheet({
               <h3 className="text-[18px] font-bold">{title}</h3>
               <button
                 type="button"
-                aria-label="Yopish"
+                aria-label={t.common.close}
                 onClick={onClose}
                 className="pressable flex size-8 items-center justify-center rounded-full bg-bg2 text-muted"
               >
