@@ -1,4 +1,4 @@
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { env } from "@/lib/server/env";
 
 /** Tizim holati (maxfiy ma'lumotlarsiz) */
@@ -24,7 +24,11 @@ export async function GET() {
       result.products = products?.n ?? 0;
       result.demoProducts = products?.demo ?? 0;
       result.admins = admins?.n ?? 0;
-      result.bot = cfg ? { username: cfg.username, hasMainWebApp: cfg.hasMainWebApp } : null;
+      result.bot = cfg ? { username: cfg.username, hasMainWebApp: cfg.hasMainWebApp, setupVersion: cfg.setupVersion ?? 1 } : null;
+      if (cfg) {
+        const { ensureBotSetupCurrent } = await import("@/lib/server/bot");
+        after(() => ensureBotSetupCurrent());
+      }
       if (cfg) {
         const { tg } = await import("@/lib/server/telegram");
         try {

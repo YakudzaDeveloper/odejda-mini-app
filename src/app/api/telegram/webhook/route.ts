@@ -1,5 +1,6 @@
 import { webhookSecret, safeEqual } from "@/lib/server/crypto";
-import { handleUpdate } from "@/lib/server/bot";
+import { after } from "next/server";
+import { ensureBotSetupCurrent, handleUpdate } from "@/lib/server/bot";
 import type { TgUpdate } from "@/lib/server/telegram";
 
 export const maxDuration = 60;
@@ -21,5 +22,6 @@ export async function POST(req: Request) {
     // Telegram qayta-qayta yubormasligi uchun baribir 200 qaytaramiz
     console.error("[webhook] xato:", err);
   }
+  after(() => ensureBotSetupCurrent());
   return Response.json({ ok: true });
 }

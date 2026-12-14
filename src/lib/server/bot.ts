@@ -2,7 +2,7 @@ import "server-only";
 import { type Lang, fmtMoney, getDict } from "@/lib/i18n";
 import { srv } from "@/lib/i18n/server";
 import { adminChatIds, getRole, hasOwner, upsertUser, userLang, usersLangs } from "./auth";
-import { type BotConfig, encryptToken, getBotConfig, getSettings, patchBotConfig, saveBotConfig } from "./config";
+import { type BotConfig, encryptToken, getBotConfig, getBotToken, getSettings, patchBotConfig, saveBotConfig } from "./config";
 import { randomCode, webhookSecret } from "./crypto";
 import { q, q1 } from "./db";
 import { appUrl } from "./env";
@@ -38,8 +38,18 @@ function localTagline(lang: Lang, tagline: string, i18n?: Partial<Record<Lang, {
   return tagline;
 }
 
+/**
+ * Bot sozlamalari versiyasi. Oshirilsa (masalan, yangi til qo'shilganda), ulangan bot keyingi
+ * murojaatda o'zini bir marta avtomatik qayta sozlaydi (buyruqlar, tavsiflar, menyu tugmasi).
+ */
+export const BOT_SETUP_VERSION = 2;
+
 /** Botni ulash: tokenni tekshiradi, webhook, menyu tugmasi, buyruqlar va tavsifni o'rnatadi */
-export async function configureBot(token: string, baseUrl: string): Promise<BotConfig> {
+export async function configureBot(
+  token: string,
+  baseUrl: string,
+  opts: { dropPending?: boolean } = {},
+): Promise<BotConfig> {
   const me = await tg<{ id: number; username: string; first_name: string; has_main_web_app?: boolean }>("getMe", {}, token);
   const settings = await getSettings(true);
   await tg(
@@ -48,7 +58,7 @@ export async function configureBot(token: string, baseUrl: string): Promise<BotC
       url: `${baseUrl}/api/telegram/webhook`,
       secret_token: webhookSecret(),
       allowed_updates: ["message", "callback_query", "my_chat_member"],
-      drop_pending_updates: true,
+      drop_pending_updates: opts.dropPending ?? true,
       max_connections: 40,
     },
     token,
@@ -75,6 +85,7 @@ export async function configureBot(token: string, baseUrl: string): Promise<BotC
     webhookUrl: `${baseUrl}/api/telegram/webhook`,
     configuredAt: new Date().toISOString(),
     ownerClaimCode: prev?.id === me.id ? (prev.ownerClaimCode ?? null) : null,
+    setupVersion: BOT_SETUP_VERSION,
   };
   if (!(await hasOwner())) cfg.ownerClaimCode = cfg.ownerClaimCode || randomCode(20);
   await saveBotConfig(cfg);
@@ -84,6 +95,25 @@ export async function configureBot(token: string, baseUrl: string): Promise<BotC
   const langs = await usersLangs(admins);
   for (const id of admins) await applyChatLang(id, langs.get(id) ?? "uz", true);
   return cfg;
+}
+
+let setupChecked = false;
+
+/** Bot eski versiyada sozlangan bo'lsa — bir marta qayta sozlash (yangi tillar uchun buyruq va tavsiflar) */
+export async function ensureBotSetupCurrent(): Promise<void> {
+  if (setupChecked) return;
+  setupChecked = true;
+  try {
+    const cfg = await getBotConfig(true);
+    if (!cfg || (cfg.setupVersion ?? 1) >= BOT_SETUP_VERSION) return;
+    const token = await getBotToken();
+    if (!token) return;
+    await configureBot(token, appUrl(), { dropPending: false });
+    console.log(`[bot] sozlamalar ${BOT_SETUP_VERSION}-versiyaga yangilandi`);
+  } catch (err) {
+    setupChecked = false;
+    console.error("[bot] qayta sozlash xatosi:", err);
+  }
 }
 
 /** Bitta chat uchun: buyruqlar va menyu tugmasini foydalanuvchi tiliga moslash */

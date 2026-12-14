@@ -22,6 +22,8 @@ export type BotConfig = {
   webhookUrl?: string;
   configuredAt: string;
   ownerClaimCode?: string | null;
+  /** configureBot() qaysi versiyada ishlagan (yangi versiyada bot o'zini qayta sozlaydi) */
+  setupVersion?: number;
 };
 
 async function getConfig<T>(key: string): Promise<T | null> {

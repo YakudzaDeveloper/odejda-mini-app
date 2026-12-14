@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { type Lang, isLang } from "@/lib/i18n";
 import { api, ok } from "@/lib/server/errors";
 import { getRole, requireUser, setUserLang, upsertUser } from "@/lib/server/auth";
-import { applyChatLang } from "@/lib/server/bot";
+import { applyChatLang, ensureBotSetupCurrent } from "@/lib/server/bot";
 import { q1 } from "@/lib/server/db";
 import type { SessionInfo } from "@/lib/types";
 
@@ -11,6 +11,7 @@ export const POST = api(async (req) => {
   const { user } = await requireUser(req);
   const body = (await req.json().catch(() => ({}))) as { lang?: unknown };
   await upsertUser(user);
+  after(() => ensureBotSetupCurrent());
   let chosenLang: Lang | null = null;
   if (isLang(body.lang)) {
     const lang = body.lang;

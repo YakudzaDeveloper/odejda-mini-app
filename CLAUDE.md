@@ -72,6 +72,9 @@ npx vercel deploy --prod --yes --token "$VERCEL_TOKEN"
 - **Bot**: token saved encrypted in `app_config` (key `bot`) via `/setup` or Admin → Settings → Bot.
   `configureBot()` sets webhook (`/api/telegram/webhook`, secret header), menu button, commands, descriptions.
   Owner claim link: `t.me/<bot>?start=owner_<code>`; manager invites: `?start=inv_<code>`.
+  **Bump `BOT_SETUP_VERSION`** (`src/lib/server/bot.ts`) when commands/descriptions/menu change: the connected
+  bot then re-runs `configureBot()` once by itself (triggered by webhook, app open, `/api/health` or cron;
+  `/api/health` shows `bot.setupVersion`).
 - **i18n** (`src/lib/i18n/`): `ui/uz.ts` is the master dictionary (`Dict` type) — `kaa.ts`, `ru.ts`, `en.ts`
   must match it (tsc enforces). Server texts (API errors, bot messages) in `i18n/server.ts`. Every new UI
   string goes into **all 4** dictionaries.
