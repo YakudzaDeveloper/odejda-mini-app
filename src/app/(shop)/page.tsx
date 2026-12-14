@@ -83,12 +83,12 @@ export default function HomePage() {
               Oʻz mahsulotlaringizni qoʻshing va namunalarni oʻchiring.
             </div>
           </div>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" icon={<PackagePlus className="size-4" />} onClick={() => router.push("/admin/products/new")}>
               Mahsulot qoʻshish
             </Button>
             <Button size="sm" variant="secondary" icon={<Trash2 className="size-4" />} onClick={() => router.push("/admin")}>
-              Namunalarni oʻchirish
+              Oʻchirish
             </Button>
           </div>
         </div>

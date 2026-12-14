@@ -148,7 +148,7 @@ export default function OrderPage() {
                     <CreditCard className="size-5 text-faint" />
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="font-mono text-[19px] font-semibold tracking-wide">{formatCard(c.number)}</span>
+                    <span className="min-w-0 truncate font-mono text-[17px] font-semibold whitespace-nowrap">{formatCard(c.number)}</span>
                     <CopyButton text={c.number.replace(/\D/g, "")} />
                   </div>
                   {c.holder && <div className="mt-1 text-[13px] text-muted">{c.holder}</div>}

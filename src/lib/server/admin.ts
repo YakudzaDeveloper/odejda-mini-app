@@ -111,6 +111,8 @@ export async function createProduct(input: ProductInput, extra: { groupId?: numb
     );
     if (!row) throw new Error("Mahsulot yaratilmadi");
     await syncVariants({ q: t.q as typeof q }, row.id, variants);
+    // Haqiqiy mahsulot namuna kategoriyaga qo'shilsa — kategoriya ham haqiqiyga aylanadi
+    if (input.categoryId) await t.q("UPDATE categories SET is_demo = false WHERE id = $1 AND is_demo", [input.categoryId]);
     return row.id;
   });
   await bumpCatalogVersion();
@@ -124,7 +126,8 @@ export async function updateProduct(id: number, input: ProductInput) {
   await tx(async (t) => {
     await t.q(
       `UPDATE products SET category_id = $2, title = $3, description = $4, price = $5, old_price = $6,
-         color_name = $7, color_hex = $8, images = $9::jsonb, tags = $10::text[], is_active = $11, updated_at = now()
+         color_name = $7, color_hex = $8, images = $9::jsonb, tags = $10::text[], is_active = $11, is_demo = false,
+         updated_at = now()
        WHERE id = $1`,
       [
         id,
@@ -141,6 +144,7 @@ export async function updateProduct(id: number, input: ProductInput) {
       ],
     );
     await syncVariants({ q: t.q as typeof q }, id, variants);
+    if (input.categoryId) await t.q("UPDATE categories SET is_demo = false WHERE id = $1 AND is_demo", [input.categoryId]);
   });
   const kept = new Set(urlsOf(input.images));
   const removed = urlsOf(prev.images).filter((u) => !kept.has(u));

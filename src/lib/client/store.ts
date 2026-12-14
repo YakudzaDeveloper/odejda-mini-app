@@ -264,7 +264,8 @@ export const useToasts = create<ToastState>((set, get) => ({
   toasts: [],
   show: (text, opts) => {
     const id = toastSeq++;
-    set({ toasts: [...get().toasts.slice(-2), { id, text, tone: opts?.tone ?? "default", action: opts?.action }] });
+    const rest = get().toasts.filter((t) => t.text !== text).slice(-1);
+    set({ toasts: [...rest, { id, text, tone: opts?.tone ?? "default", action: opts?.action }] });
     setTimeout(() => get().dismiss(id), opts?.duration ?? 2600);
   },
   dismiss: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),

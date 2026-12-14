@@ -1,4 +1,6 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
+import { connection } from "next/server";
 
 export class ApiError extends Error {
   status: number;
@@ -44,9 +46,12 @@ type Handler<C> = (req: Request, ctx: C) => Promise<Response>;
 /** Route handler'ni xatolarni JSON'ga aylantiruvchi o'ram bilan o'raydi */
 export function api<C = unknown>(fn: Handler<C>): Handler<C> {
   return async (req, ctx) => {
+    // Barcha API so'rovlari dinamik: build paytida oldindan render qilinmaydi
+    await connection();
     try {
       return await fn(req, ctx);
     } catch (err) {
+      unstable_rethrow(err);
       return jsonError(err);
     }
   };
